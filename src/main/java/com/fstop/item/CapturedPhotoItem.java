@@ -1,15 +1,17 @@
 package com.fstop.item;
-
 import com.fstop.FStopMod;
 import com.fstop.block.AperturePortalBlock;
 import com.fstop.config.FStopConfig;
+import com.fstop.entity.ApertureCubeEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -49,6 +51,22 @@ return BuiltInRegistries.ENTITY_TYPE.get(id);
 }
 return null;
 }
+public static boolean isMultiBlock(ItemStack stack) {
+CompoundTag nbt = stack.getTag();
+return nbt != null && nbt.contains("MultiBlocks");
+}
+public static float getPreviewScale(ItemStack stack) {
+CompoundTag nbt = stack.getTag();
+if (nbt != null) {
+float base = 1.0f;
+if (nbt.contains("EntityData") && nbt.getCompound("EntityData").contains("CubeScale")) {
+base = nbt.getCompound("EntityData").getFloat("CubeScale");
+}
+float factor = nbt.contains("FStopScaleFactor") ? nbt.getFloat("FStopScaleFactor") : 1.0f;
+return Math.max(0.5f, Math.min(2.5f, base * factor));
+}
+return 1.0f;
+}
 public InteractionResult useOn(UseOnContext context) {
 Level level = context.getLevel();
 Player player = context.getPlayer();
@@ -69,13 +87,16 @@ CompoundTag nbt = stack.getTag();
 if (nbt != null && nbt.contains("EntityData")) {
 entity.load(nbt.getCompound("EntityData"));
 }
+if (entity instanceof ApertureCubeEntity cube && nbt != null && nbt.contains("FStopScaleFactor")) {
+cube.setCubeScale(cube.getCubeScale() * nbt.getFloat("FStopScaleFactor"));
+}
 entity.moveTo(placePos.getX() + 0.5, placePos.getY(), placePos.getZ() + 0.5, player.getYRot(), 0);
 level.addFreshEntity(entity);
 if (!player.getAbilities().instabuild) {
 stack.shrink(1);
 }
 level.playSound(null, placePos, SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 0.8f, 1.4f);
-player.displayClientMessage(Component.literal("§b[F-Stop] Существо проявлено: ").append(entity.getDisplayName()), true);
+player.displayClientMessage(Component.literal("§b[F-Stop] Объект проявлен: ").append(entity.getDisplayName()), true);
 }
 }
 return InteractionResult.SUCCESS;
@@ -121,12 +142,24 @@ player.displayClientMessage(Component.literal("§b[F-Stop] Портал 2x3 пр
 return InteractionResult.SUCCESS;
 }
 if (!level.isClientSide) {
-BlockState stateToPlace = block.defaultBlockState();
 CompoundTag nbt = stack.getTag();
+if (nbt != null && nbt.contains("MultiBlocks")) {
+ListTag list = nbt.getList("MultiBlocks", Tag.TAG_COMPOUND);
+for (int i = 0; i != list.size(); i = i + 1) {
+CompoundTag entry = list.getCompound(i);
+BlockPos targetPos = placePos.offset(entry.getInt("dx"), entry.getInt("dy") + 1, entry.getInt("dz"));
+if (level.getBlockState(targetPos).canBeReplaced()) {
+BlockState st = NbtUtils.readBlockState(level.holderLookup(Registries.BLOCK), entry.getCompound("State"));
+level.setBlockAndUpdate(targetPos, st);
+}
+}
+} else {
+BlockState stateToPlace = block.defaultBlockState();
 if (nbt != null && nbt.contains("CapturedState")) {
 stateToPlace = NbtUtils.readBlockState(level.holderLookup(Registries.BLOCK), nbt.getCompound("CapturedState"));
 }
 level.setBlockAndUpdate(placePos, stateToPlace);
+}
 if (!player.getAbilities().instabuild) {
 stack.shrink(1);
 }
@@ -145,32 +178,33 @@ return Component.translatable("item.fstop.captured_photo")
 }
 Block block = getCapturedBlock(stack);
 if (block != Blocks.AIR) {
+String suffix = isMultiBlock(stack) ? " 3x3x3]" : "]";
 return Component.translatable("item.fstop.captured_photo")
 .append(Component.literal(" [").withStyle(ChatFormatting.GRAY))
 .append(block.getName().copy().withStyle(ChatFormatting.AQUA))
-.append(Component.literal("]").withStyle(ChatFormatting.GRAY));
+.append(Component.literal(suffix).withStyle(ChatFormatting.GRAY));
 }
 return super.getName(stack);
 }
 public void appendHoverText(ItemStack stack, Level level, List tooltip, TooltipFlag flag) {
 EntityType entityType = getCapturedEntityType(stack);
 if (entityType != null) {
-tooltip.add(Component.literal("Существо на кадре: ").withStyle(ChatFormatting.GRAY)
+tooltip.add(Component.literal("Объект на кадре: ").withStyle(ChatFormatting.GRAY)
 .append(entityType.getDescription().copy().withStyle(ChatFormatting.LIGHT_PURPLE)));
-tooltip.add(Component.literal("ПКМ по земле — проявить в мир").withStyle(ChatFormatting.DARK_GRAY));
+CompoundTag nbt = stack.getTag();
+if (nbt != null && nbt.getBoolean("CanScale")) {
+float factor = nbt.contains("FStopScaleFactor") ? nbt.getFloat("FStopScaleFactor") : 1.0f;
+tooltip.add(Component.literal("Масштаб: x" + factor + " (Shift + Колёсико мыши)").withStyle(ChatFormatting.GREEN));
+}
 return;
 }
 Block block = getCapturedBlock(stack);
 if (block != Blocks.AIR) {
 tooltip.add(Component.literal("Объект на кадре: ").withStyle(ChatFormatting.GRAY)
 .append(block.getName().copy().withStyle(ChatFormatting.GOLD)));
-if (block instanceof AperturePortalBlock) {
-tooltip.add(Component.literal("Ставится ТОЛЬКО на стену 2x3 из Белых панелей!").withStyle(ChatFormatting.AQUA));
-} else {
-tooltip.add(Component.literal("ПКМ по блоку — проявить в мир").withStyle(ChatFormatting.DARK_GRAY));
+if (isMultiBlock(stack)) {
+tooltip.add(Component.literal("Широкий кадр 3x3x3").withStyle(ChatFormatting.AQUA));
 }
-} else {
-tooltip.add(Component.literal("Пустой снимок").withStyle(ChatFormatting.DARK_GRAY));
 }
 }
 }

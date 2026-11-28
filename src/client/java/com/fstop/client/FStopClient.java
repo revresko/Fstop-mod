@@ -3,15 +3,20 @@ package com.fstop.client;
 import com.fstop.FStopMod;
 import com.fstop.block.AperturePortalBlock;
 import com.fstop.client.gui.FStopConfigScreen;
-import com.fstop.client.render.AperturePedestalRenderer; import com.fstop.client.render.AperturePortalRenderer;
+import com.fstop.client.render.AperturePedestalRenderer;
+import com.fstop.client.render.AperturePortalRenderer;
+import com.fstop.client.render.entity.ApertureCubeRenderer;
 import com.fstop.config.FStopConfig;
 import com.fstop.item.CapturedPhotoItem;
+import com.fstop.item.FStopCameraItem;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.KeyMapping;
@@ -19,6 +24,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.debug.DebugRenderer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.core.BlockPos;
@@ -26,15 +32,19 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 
 public class FStopClient implements ClientModInitializer {
@@ -54,6 +64,39 @@ public class FStopClient implements ClientModInitializer {
         return total;
     }
 
+    private void drawHologramBox(PoseStack ps, VertexConsumer vc, float x1, float y1, float z1, float x2, float y2, float z2, float r, float g, float b, float a) {
+        Matrix4f m = ps.last().pose();
+        vc.vertex(m, x1, y1, z2).color(r, g, b, a).endVertex();
+        vc.vertex(m, x2, y1, z2).color(r, g, b, a).endVertex();
+        vc.vertex(m, x2, y2, z2).color(r, g, b, a).endVertex();
+        vc.vertex(m, x1, y2, z2).color(r, g, b, a).endVertex();
+
+        vc.vertex(m, x2, y1, z1).color(r, g, b, a).endVertex();
+        vc.vertex(m, x1, y1, z1).color(r, g, b, a).endVertex();
+        vc.vertex(m, x1, y2, z1).color(r, g, b, a).endVertex();
+        vc.vertex(m, x2, y2, z1).color(r, g, b, a).endVertex();
+
+        vc.vertex(m, x1, y1, z1).color(r, g, b, a).endVertex();
+        vc.vertex(m, x1, y1, z2).color(r, g, b, a).endVertex();
+        vc.vertex(m, x1, y2, z2).color(r, g, b, a).endVertex();
+        vc.vertex(m, x1, y2, z1).color(r, g, b, a).endVertex();
+
+        vc.vertex(m, x2, y1, z2).color(r, g, b, a).endVertex();
+        vc.vertex(m, x2, y1, z1).color(r, g, b, a).endVertex();
+        vc.vertex(m, x2, y2, z1).color(r, g, b, a).endVertex();
+        vc.vertex(m, x2, y2, z2).color(r, g, b, a).endVertex();
+
+        vc.vertex(m, x1, y2, z2).color(r, g, b, a).endVertex();
+        vc.vertex(m, x2, y2, z2).color(r, g, b, a).endVertex();
+        vc.vertex(m, x2, y2, z1).color(r, g, b, a).endVertex();
+        vc.vertex(m, x1, y2, z1).color(r, g, b, a).endVertex();
+
+        vc.vertex(m, x1, y1, z1).color(r, g, b, a).endVertex();
+        vc.vertex(m, x2, y1, z1).color(r, g, b, a).endVertex();
+        vc.vertex(m, x2, y1, z2).color(r, g, b, a).endVertex();
+        vc.vertex(m, x1, y1, z2).color(r, g, b, a).endVertex();
+    }
+
     public void onInitializeClient() {
         openConfigKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.fstop.open_config",
@@ -69,8 +112,11 @@ public class FStopClient implements ClientModInitializer {
         });
 
         BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.BLUE_PORTAL, RenderType.translucent());
-        BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.ORANGE_PORTAL, RenderType.translucent()); BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.APERTURE_PEDESTAL, RenderType.translucent());
-        BlockEntityRenderers.register(FStopMod.PORTAL_BLOCK_ENTITY, AperturePortalRenderer::new); BlockEntityRenderers.register(FStopMod.PEDESTAL_BLOCK_ENTITY, AperturePedestalRenderer::new);
+        BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.ORANGE_PORTAL, RenderType.translucent());
+        BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.APERTURE_PEDESTAL, RenderType.translucent());
+        BlockEntityRenderers.register(FStopMod.PORTAL_BLOCK_ENTITY, AperturePortalRenderer::new);
+        BlockEntityRenderers.register(FStopMod.PEDESTAL_BLOCK_ENTITY, AperturePedestalRenderer::new);
+        EntityRendererRegistry.register(FStopMod.APERTURE_CUBE_ENTITY, ApertureCubeRenderer::new);
 
         WorldRenderEvents.AFTER_TRANSLUCENT.register(ctx -> {
             if (!FStopConfig.INSTANCE.showPlacementPreview) return;
@@ -98,23 +144,42 @@ public class FStopClient implements ClientModInitializer {
             ps.pushPose();
             ps.translate(-cam.x, -cam.y, -cam.z);
 
+            
+            VertexConsumer lineConsumer = ctx.consumers().getBuffer(RenderType.lines());
+
             if (targetBlock instanceof AperturePortalBlock) {
                 boolean valid = AperturePortalBlock.canPlacePortal(mc.level, placePos, face);
-                float r = valid ? 0.2f : 1.0f;
-                float g = valid ? 0.9f : 0.2f;
-                float b = valid ? 1.0f : 0.2f;
+                float r = valid ? 0.15f : 0.95f;
+                float g = valid ? 0.72f : 0.22f;
+                float b = valid ? 1.0f : 0.22f;
                 Direction dir = face.getAxis().isVertical() ? Direction.NORTH : face;
                 for (BlockPos p : AperturePortalBlock.getStructurePositions(placePos, dir)) {
-                    LevelRenderer.renderLineBox(ps, ctx.consumers().getBuffer(RenderType.lines()),
-                        p.getX(), p.getY(), p.getZ(), p.getX() + 1, p.getY() + 1, p.getZ() + 1, r, g, b, 0.85f);
+                    DebugRenderer.renderFilledBox(ps, ctx.consumers(), p.getX() + 0.01f, p.getY() + 0.01f, p.getZ() + 0.01f, p.getX() + 0.99f, p.getY() + 0.99f, p.getZ() + 0.99f, r, g, b, 0.28f);
+                    LevelRenderer.renderLineBox(ps, lineConsumer, p.getX(), p.getY(), p.getZ(), p.getX() + 1, p.getY() + 1, p.getZ() + 1, r, g, b, 0.85f);
                 }
+            } else if (CapturedPhotoItem.isMultiBlock(held)) {
+                BlockPos.betweenClosedStream(placePos.offset(-1, 0, -1), placePos.offset(1, 2, 1)).forEach(p -> {
+                    boolean valid = mc.level.getBlockState(p).canBeReplaced();
+                    float r = valid ? 0.15f : 0.95f;
+                    float g = valid ? 0.75f : 0.22f;
+                    float b = valid ? 1.0f : 0.22f;
+                    DebugRenderer.renderFilledBox(ps, ctx.consumers(), p.getX() + 0.02f, p.getY() + 0.02f, p.getZ() + 0.02f, p.getX() + 0.98f, p.getY() + 0.98f, p.getZ() + 0.98f, r, g, b, 0.24f);
+                });
+            } else if (CapturedPhotoItem.getCapturedEntityType(held) == FStopMod.APERTURE_CUBE_ENTITY) {
+                float sc = CapturedPhotoItem.getPreviewScale(held);
+                float half = 0.475f * sc;
+                double cx = placePos.getX() + 0.5;
+                double cy = placePos.getY();
+                double cz = placePos.getZ() + 0.5;
+                DebugRenderer.renderFilledBox(ps, ctx.consumers(), cx - half, cy, cz - half, cx + half, cy + half * 2.0f, cz + half, 0.15f, 0.85f, 1.0f, 0.34f);
+                LevelRenderer.renderLineBox(ps, lineConsumer, cx - half, cy, cz - half, cx + half, cy + half * 2.0f, cz + half, 0.2f, 0.95f, 1.0f, 0.95f);
             } else {
                 boolean valid = mc.level.getBlockState(placePos).canBeReplaced();
-                float r = valid ? 0.3f : 1.0f;
-                float g = valid ? 1.0f : 0.2f;
-                float b = valid ? 0.4f : 0.2f;
-                LevelRenderer.renderLineBox(ps, ctx.consumers().getBuffer(RenderType.lines()),
-                    placePos.getX(), placePos.getY(), placePos.getZ(), placePos.getX() + 1, placePos.getY() + 1, placePos.getZ() + 1, r, g, b, 0.85f);
+                float r = valid ? 0.15f : 0.95f;
+                float g = valid ? 0.75f : 0.22f;
+                float b = valid ? 1.0f : 0.22f;
+                DebugRenderer.renderFilledBox(ps, ctx.consumers(), placePos.getX() + 0.01f, placePos.getY() + 0.01f, placePos.getZ() + 0.01f, placePos.getX() + 0.99f, placePos.getY() + 0.99f, placePos.getZ() + 0.99f, r, g, b, 0.32f);
+                LevelRenderer.renderLineBox(ps, lineConsumer, placePos.getX(), placePos.getY(), placePos.getZ(), placePos.getX() + 1, placePos.getY() + 1, placePos.getZ() + 1, r, g, b, 0.9f);
             }
 
             ps.popPose();
@@ -126,75 +191,77 @@ public class FStopClient implements ClientModInitializer {
 
             ItemStack main = mc.player.getMainHandItem();
             ItemStack off = mc.player.getOffhandItem();
+            ItemStack camStack = main.is(FStopMod.FSTOP_CAMERA) ? main : (off.is(FStopMod.FSTOP_CAMERA) ? off : ItemStack.EMPTY);
 
-            if (FStopConfig.INSTANCE.showCameraViewfinder && (main.is(FStopMod.FSTOP_CAMERA) || off.is(FStopMod.FSTOP_CAMERA))) {
-                int w = mc.getWindow().getGuiScaledWidth();
-                int h = mc.getWindow().getGuiScaledHeight();
-                int m = 18;
-                int len = 24;
-                int colFrame = 0xCCF07D1E;
-                int colBlue = 0xCC5FB9EB;
-
-                graphics.fill(m, m, m + len, m + 2, colFrame);
-                graphics.fill(m, m, m + 2, m + len, colFrame);
-
-                graphics.fill(w - m - len, m, w - m, m + 2, colBlue);
-                graphics.fill(w - m - 2, m, w - m, m + len, colBlue);
-
-                graphics.fill(m, h - m - 2, m + len, h - m, colBlue);
-                graphics.fill(m, h - m - len, m + 2, h - m, colBlue);
-
-                graphics.fill(w - m - len, h - m - 2, w - m, h - m, colFrame);
-                graphics.fill(w - m - 2, h - m - len, w - m, h - m, colFrame);
-
-                int cx = w / 2;
-                int cy = h / 2;
-                int box = 28;
-                graphics.fill(cx - box, cy - box, cx - box + 8, cy - box + 1, 0x99FFFFFF);
-                graphics.fill(cx - box, cy - box, cx - box + 1, cy - box + 8, 0x99FFFFFF);
-                graphics.fill(cx + box - 8, cy - box, cx + box, cy - box + 1, 0x99FFFFFF);
-                graphics.fill(cx + box - 1, cy - box, cx + box, cy - box + 8, 0x99FFFFFF);
-                graphics.fill(cx - box, cy + box - 1, cx - box + 8, cy + box, 0x99FFFFFF);
-                graphics.fill(cx - box, cy + box - 8, cx - box + 1, cy + box, 0x99FFFFFF);
-                graphics.fill(cx + box - 8, cy + box - 1, cx + box, cy + box, 0x99FFFFFF);
-                graphics.fill(cx + box - 1, cy + box - 8, cx + box, cy + box, 0x99FFFFFF);
-
-                int filmCount = countFilm(mc);
-                boolean creative = mc.player.getAbilities().instabuild || !FStopConfig.INSTANCE.requireFilmInSurvival;
-                String filmText = creative ? "FILM: INF" : (filmCount > 0 ? "FILM: " + filmCount + " READY" : "NO FILM!");
-                int filmColor = (creative || filmCount > 0) ? 0xFF5FB9EB : 0xFFFF4444;
-
-                graphics.drawString(mc.font, "APERTURE F-STOP // OPTICS", m + 6, m + 6, 0xFFF07D1E, true);
-                graphics.drawString(mc.font, filmText, m + 6, m + 18, filmColor, true);
-
-                HitResult hit = mc.hitResult;
-                if (hit != null) {
-                    if (hit.getType() == HitResult.Type.ENTITY && hit instanceof EntityHitResult eHit) {
-                        String targetName = "TARGET: " + eHit.getEntity().getDisplayName().getString();
-                        graphics.drawString(mc.font, targetName, cx - mc.font.width(targetName) / 2, cy + box + 8, 0xFFE879F9, true);
-                    } else if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult bHit) {
-                        BlockPos bPos = bHit.getBlockPos();
-                        BlockState bState = mc.level.getBlockState(bPos);
-                        if (!bState.isAir()) {
-                            String targetName = "TARGET: " + bState.getBlock().getName().getString();
-                            graphics.drawString(mc.font, targetName, cx - mc.font.width(targetName) / 2, cy + box + 8, 0xFF7DD3FC, true);
-                        }
-                    }
-                }
-                return;
-            }
-
-            ItemStack held = main.is(FStopMod.CAPTURED_PHOTO) ? main : off;
-            if (!held.is(FStopMod.CAPTURED_PHOTO)) return;
-
-            EntityType entityType = CapturedPhotoItem.getCapturedEntityType(held);
-            Block block = CapturedPhotoItem.getCapturedBlock(held);
+            if (FStopConfig.INSTANCE.showCameraViewfinder && !camStack.isEmpty()) {
+int w = mc.getWindow().getGuiScaledWidth();
+int h = mc.getWindow().getGuiScaledHeight();
+int m = 18;
+int len = 24;
+int colFrame = 0xCCF07D1E;
+int colBlue = 0xCC5FB9EB;
+graphics.fill(m, m, m + len, m + 2, colFrame);
+graphics.fill(m, m, m + 2, m + len, colFrame);
+graphics.fill(w - m - len, m, w - m, m + 2, colBlue);
+graphics.fill(w - m - 2, m, w - m, m + len, colBlue);
+graphics.fill(m, h - m - 2, m + len, h - m, colBlue);
+graphics.fill(m, h - m - len, m + 2, h - m, colBlue);
+graphics.fill(w - m - len, h - m - 2, w - m, h - m, colFrame);
+graphics.fill(w - m - 2, h - m - len, w - m, h - m, colFrame);
+int cx = w / 2;
+int cy = h / 2;
+int box = 28;
+graphics.fill(cx - box, cy - box, cx - box + 8, cy - box + 1, 0x99FFFFFF);
+graphics.fill(cx - box, cy - box, cx - box + 1, cy - box + 8, 0x99FFFFFF);
+graphics.fill(cx + box - 8, cy - box, cx + box, cy - box + 1, 0x99FFFFFF);
+graphics.fill(cx + box - 1, cy - box, cx + box, cy - box + 8, 0x99FFFFFF);
+graphics.fill(cx - box, cy + box - 1, cx - box + 8, cy + box, 0x99FFFFFF);
+graphics.fill(cx - box, cy + box - 8, cx - box + 1, cy + box, 0x99FFFFFF);
+graphics.fill(cx + box - 8, cy + box - 1, cx + box, cy + box, 0x99FFFFFF);
+graphics.fill(cx + box - 1, cy + box - 8, cx + box, cy + box, 0x99FFFFFF);
+int filmCount = countFilm(mc);
+boolean creative = mc.player.getAbilities().instabuild || !FStopConfig.INSTANCE.requireFilmInSurvival;
+String filmText = creative ? "FILM: INF" : (filmCount > 0 ? "FILM: " + filmCount + " READY" : "NO FILM!");
+int filmColor = (creative || filmCount > 0) ? 0xFF5FB9EB : 0xFFFF4444;
+int maxRange = FStopCameraItem.getMaxRange(camStack);
+graphics.drawString(mc.font, "APERTURE F-STOP // RANGE: " + maxRange + "M", m + 6, m + 6, 0xFFF07D1E, true);
+graphics.drawString(mc.font, filmText, m + 6, m + 18, filmColor, true);
+Vec3 eye = mc.player.getEyePosition();
+Vec3 look = mc.player.getViewVector(1.0f);
+Vec3 end = eye.add(look.scale(maxRange));
+BlockHitResult bHit = mc.level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
+double bDist = bHit.getType() != HitResult.Type.MISS ? bHit.getLocation().distanceToSqr(eye) : maxRange * maxRange;
+AABB scanBox = mc.player.getBoundingBox().expandTowards(look.scale(maxRange)).inflate(1.0);
+EntityHitResult eHit = ProjectileUtil.getEntityHitResult(mc.player, eye, end, scanBox, e -> !e.isSpectator() && e.isPickable(), bDist);
+if (eHit != null) {
+String targetName = "TARGET: " + eHit.getEntity().getDisplayName().getString();
+graphics.drawString(mc.font, targetName, cx - mc.font.width(targetName) / 2, cy + box + 8, 0xFFE879F9, true);
+} else if (bHit.getType() == HitResult.Type.BLOCK) {
+BlockState bState = mc.level.getBlockState(bHit.getBlockPos());
+if (!bState.isAir()) {
+String targetName = "TARGET: " + bState.getBlock().getName().getString();
+graphics.drawString(mc.font, targetName, cx - mc.font.width(targetName) / 2, cy + box + 8, 0xFF7DD3FC, true);
+}
+}
+return;
+}
+ItemStack held = main.is(FStopMod.CAPTURED_PHOTO) ? main : off;
+if (!held.is(FStopMod.CAPTURED_PHOTO)) return;
+EntityType entityType = CapturedPhotoItem.getCapturedEntityType(held);
+Block block = CapturedPhotoItem.getCapturedBlock(held);
 if (entityType == null && block == Blocks.AIR) return;
 int x = 14;
 int y = 14;
 graphics.fill(x - 4, y - 4, x + 36, y + 46, 0xEEEDEAE2);
 graphics.fill(x - 1, y - 1, x + 33, y + 33, 0xFF23262B);
-if (entityType != null) {
+if (entityType == FStopMod.APERTURE_CUBE_ENTITY) {
+graphics.pose().pushPose();
+graphics.pose().translate(x, y, 0);
+graphics.pose().scale(2.0f, 2.0f, 1.0f);
+graphics.renderItem(new ItemStack(FStopMod.APERTURE_CUBE_ITEM), 0, 0);
+graphics.pose().popPose();
+} else if (entityType != null) {
+try {
 Entity preview = entityType.create(mc.level);
 if (preview instanceof LivingEntity living) {
 InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, x + 16, y + 30, 14, 0.4f, 0.0f, living);
@@ -208,6 +275,7 @@ graphics.renderItem(new ItemStack(egg), 0, 0);
 graphics.pose().popPose();
 }
 }
+} catch (Exception ignored) {}
 } else {
 graphics.pose().pushPose();
 graphics.pose().translate(x, y, 0);
