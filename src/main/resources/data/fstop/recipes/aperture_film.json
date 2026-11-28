@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " P ",
+    "CGL",
+    " P "
+  ],
+  "key": {
+    "P": {"item": "minecraft:paper"},
+    "C": {"item": "minecraft:copper_ingot"},
+    "G": {"item": "minecraft:gunpowder"},
+    "L": {"item": "minecraft:lapis_lazuli"}
+  },
+  "result": {
+    "item": "fstop:aperture_film",
+    "count": 4
+  }
+}

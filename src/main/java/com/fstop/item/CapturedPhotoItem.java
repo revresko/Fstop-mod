@@ -1,0 +1,170 @@
+package com.fstop.item;
+import com.fstop.FStopMod;
+import com.fstop.block.AperturePortalBlock;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import java.util.List;
+public class CapturedPhotoItem extends Item {
+public CapturedPhotoItem(Properties properties) {
+super(properties);
+}
+public static Block getCapturedBlock(ItemStack stack) {
+CompoundTag nbt = stack.getTag();
+if (nbt != null && nbt.contains("CapturedBlock")) {
+ResourceLocation id = new ResourceLocation(nbt.getString("CapturedBlock"));
+return BuiltInRegistries.BLOCK.get(id);
+}
+return Blocks.AIR;
+}
+public static EntityType getCapturedEntityType(ItemStack stack) {
+CompoundTag nbt = stack.getTag();
+if (nbt != null && nbt.contains("CapturedEntity")) {
+ResourceLocation id = new ResourceLocation(nbt.getString("CapturedEntity"));
+if (BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
+return BuiltInRegistries.ENTITY_TYPE.get(id);
+}
+}
+return null;
+}
+public InteractionResult useOn(UseOnContext context) {
+Level level = context.getLevel();
+Player player = context.getPlayer();
+if (player == null) return InteractionResult.PASS;
+ItemStack stack = context.getItemInHand();
+BlockPos clickedPos = context.getClickedPos();
+BlockPos placePos = clickedPos.relative(context.getClickedFace());
+if (!level.getBlockState(placePos).canBeReplaced()) {
+return InteractionResult.FAIL;
+}
+EntityType entityType = getCapturedEntityType(stack);
+if (entityType != null) {
+if (!level.isClientSide) {
+Entity entity = entityType.create(level);
+if (entity != null) {
+CompoundTag nbt = stack.getTag();
+if (nbt != null && nbt.contains("EntityData")) {
+entity.load(nbt.getCompound("EntityData"));
+}
+entity.moveTo(placePos.getX() + 0.5, placePos.getY(), placePos.getZ() + 0.5, player.getYRot(), 0);
+level.addFreshEntity(entity);
+if (!player.getAbilities().instabuild) {
+stack.shrink(1);
+}
+level.playSound(null, placePos, SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 0.8f, 1.4f);
+player.displayClientMessage(Component.literal("§b[F-Stop] Существо проявлено: ").append(entity.getDisplayName()), true);
+}
+}
+return InteractionResult.SUCCESS;
+}
+Block block = getCapturedBlock(stack);
+if (block == Blocks.AIR) {
+if (!level.isClientSide) {
+player.displayClientMessage(Component.literal("§7[F-Stop] Снимок засвечен (пустой)"), true);
+}
+return InteractionResult.FAIL;
+}
+if (block instanceof AperturePortalBlock) {
+if (!level.getBlockState(clickedPos).is(FStopMod.APERTURE_WHITE_PANEL)) {
+if (!level.isClientSide) {
+player.displayClientMessage(Component.literal("§c[F-Stop] Портал 2x3 можно проявить только на Белую портальную панель Aperture!"), true);
+level.playSound(null, clickedPos, SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.8f, 1.2f);
+}
+return InteractionResult.FAIL;
+}
+Direction facing = player.getDirection().getOpposite();
+if (!AperturePortalBlock.canPlacePortal(level, placePos, facing)) {
+if (!level.isClientSide) {
+player.displayClientMessage(Component.literal("§c[F-Stop] Недостаточно места для портала 2x3!"), true);
+}
+return InteractionResult.FAIL;
+}
+if (!level.isClientSide) {
+int savedLink = 0;
+CompoundTag nbt = stack.getTag();
+if (nbt != null && nbt.contains("PortalLinkId")) {
+savedLink = nbt.getInt("PortalLinkId");
+}
+AperturePortalBlock.placePortalStructure(level, placePos, facing, block, savedLink);
+if (!player.getAbilities().instabuild) {
+stack.shrink(1);
+}
+level.playSound(null, placePos, SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 0.8f, 1.4f);
+player.displayClientMessage(Component.literal("§b[F-Stop] Портал 2x3 проявлен!"), true);
+}
+return InteractionResult.SUCCESS;
+}
+if (!level.isClientSide) {
+BlockState stateToPlace = block.defaultBlockState();
+CompoundTag nbt = stack.getTag();
+if (nbt != null && nbt.contains("CapturedState")) {
+stateToPlace = NbtUtils.readBlockState(level.holderLookup(Registries.BLOCK), nbt.getCompound("CapturedState"));
+}
+level.setBlockAndUpdate(placePos, stateToPlace);
+if (!player.getAbilities().instabuild) {
+stack.shrink(1);
+}
+level.playSound(null, placePos, SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 0.8f, 1.4f);
+player.displayClientMessage(Component.literal("§b[F-Stop] Проявлено в мир: ").append(block.getName()), true);
+}
+return InteractionResult.SUCCESS;
+}
+public Component getName(ItemStack stack) {
+EntityType entityType = getCapturedEntityType(stack);
+if (entityType != null) {
+return Component.translatable("item.fstop.captured_photo")
+.append(Component.literal(" [").withStyle(ChatFormatting.GRAY))
+.append(entityType.getDescription().copy().withStyle(ChatFormatting.LIGHT_PURPLE))
+.append(Component.literal("]").withStyle(ChatFormatting.GRAY));
+}
+Block block = getCapturedBlock(stack);
+if (block != Blocks.AIR) {
+return Component.translatable("item.fstop.captured_photo")
+.append(Component.literal(" [").withStyle(ChatFormatting.GRAY))
+.append(block.getName().copy().withStyle(ChatFormatting.AQUA))
+.append(Component.literal("]").withStyle(ChatFormatting.GRAY));
+}
+return super.getName(stack);
+}
+public void appendHoverText(ItemStack stack, Level level, List tooltip, TooltipFlag flag) {
+EntityType entityType = getCapturedEntityType(stack);
+if (entityType != null) {
+tooltip.add(Component.literal("Существо на кадре: ").withStyle(ChatFormatting.GRAY)
+.append(entityType.getDescription().copy().withStyle(ChatFormatting.LIGHT_PURPLE)));
+tooltip.add(Component.literal("ПКМ по земле — проявить в мир").withStyle(ChatFormatting.DARK_GRAY));
+return;
+}
+Block block = getCapturedBlock(stack);
+if (block != Blocks.AIR) {
+tooltip.add(Component.literal("Объект на кадре: ").withStyle(ChatFormatting.GRAY)
+.append(block.getName().copy().withStyle(ChatFormatting.GOLD)));
+if (block instanceof AperturePortalBlock) {
+tooltip.add(Component.literal("Проявляется ТОЛЬКО на Белую панель Aperture (2x3)!").withStyle(ChatFormatting.AQUA));
+} else {
+tooltip.add(Component.literal("ПКМ по блоку — проявить в мир").withStyle(ChatFormatting.DARK_GRAY));
+}
+} else {
+tooltip.add(Component.literal("Пустой снимок").withStyle(ChatFormatting.DARK_GRAY));
+}
+}
+}

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "fstop",
+  "version": "0.7.0",
+  "name": "F-Stop: Aperture Science Optics",
+  "description": "Мод по мотивам отменённого приквела Portal 2 (F-Stop): 3D-камера с видоискателем, плёнка Aperture, проявленные снимки блоков/существ и переносимые овальные автопорталы 2x3.",
+  "authors": [
+    "Redic"
+  ],
+  "contact": {
+    "homepage": "https://github.com",
+    "sources": "https://github.com"
+  },
+  "license": "MIT",
+  "icon": "assets/fstop/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.fstop.FStopMod"],
+    "client": ["com.fstop.client.FStopClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}

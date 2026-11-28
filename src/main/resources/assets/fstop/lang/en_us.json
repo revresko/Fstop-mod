@@ -1,0 +1,9 @@
+{
+  "item.fstop.fstop_camera": "F-Stop Camera",
+  "item.fstop.aperture_film": "Aperture Science Film",
+  "item.fstop.captured_photo": "Captured Photo",
+  "item.fstop.aperture_wrench": "Aperture Link Screwdriver",
+  "block.fstop.aperture_white_panel": "Aperture White Portal Panel",
+  "block.fstop.blue_portal": "Aperture Blue Portal (2x3)",
+  "block.fstop.orange_portal": "Aperture Orange Portal (2x3)"
+}

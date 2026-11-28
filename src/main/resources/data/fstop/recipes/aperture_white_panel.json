@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "QQ",
+    "QI"
+  ],
+  "key": {
+    "Q": {"item": "minecraft:quartz_block"},
+    "I": {"item": "minecraft:iron_ingot"}
+  },
+  "result": {
+    "item": "fstop:aperture_white_panel",
+    "count": 8
+  }
+}
