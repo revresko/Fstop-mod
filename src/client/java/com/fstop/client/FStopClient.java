@@ -2,6 +2,8 @@ package com.fstop.client;
 
 import com.fstop.FStopMod;
 import com.fstop.block.AperturePortalBlock;
+import com.fstop.block.entity.ApertureLogicBlockEntity;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.fstop.client.gui.FStopConfigScreen;
 import com.fstop.client.render.AperturePedestalRenderer;
 import com.fstop.client.render.AperturePortalRenderer;
@@ -9,6 +11,12 @@ import com.fstop.client.render.entity.ApertureCubeRenderer;
 import com.fstop.config.FStopConfig;
 import com.fstop.item.CapturedPhotoItem;
 import com.fstop.item.FStopCameraItem;
+import com.fstop.network.FStopNetworking;
+import io.netty.buffer.Unpooled;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import org.lwjgl.glfw.GLFWScrollCallback;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -49,6 +57,8 @@ import org.lwjgl.glfw.GLFW;
 
 public class FStopClient implements ClientModInitializer {
     private static KeyMapping openConfigKey;
+    private static boolean scrollHooked = false;
+    private static GLFWScrollCallback prevScrollCallback = null;
 
     private int countFilm(Minecraft mc) {
         if (mc.player == null) return 0;
@@ -106,6 +116,31 @@ public class FStopClient implements ClientModInitializer {
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (!scrollHooked && client.getWindow() != null) {
+                scrollHooked = true;
+                long win = client.getWindow().getWindow();
+                prevScrollCallback = GLFW.glfwSetScrollCallback(win, (w, xoff, yoff) -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    if (mc.player != null && mc.screen == null && mc.player.isShiftKeyDown() && yoff != 0) {
+                        ItemStack held = mc.player.getMainHandItem();
+                        if (!held.is(FStopMod.CAPTURED_PHOTO)) {
+                            held = mc.player.getOffhandItem();
+                        }
+                        if (held.is(FStopMod.CAPTURED_PHOTO)) {
+                            CompoundTag nbt = held.getTag();
+                            if (nbt != null && nbt.getBoolean("CanScale")) {
+                                FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+                                buf.writeInt(yoff > 0 ? 1 : -1);
+                                ClientPlayNetworking.send(FStopNetworking.SCROLL_SCALE_ID, buf);
+                                return;
+                            }
+                        }
+                    }
+                    if (prevScrollCallback != null) {
+                        prevScrollCallback.invoke(w, xoff, yoff);
+                    }
+                });
+            }
             while (openConfigKey.consumeClick()) {
                 client.setScreen(new FStopConfigScreen(client.screen));
             }
@@ -117,6 +152,33 @@ public class FStopClient implements ClientModInitializer {
         BlockEntityRenderers.register(FStopMod.PORTAL_BLOCK_ENTITY, AperturePortalRenderer::new);
         BlockEntityRenderers.register(FStopMod.PEDESTAL_BLOCK_ENTITY, AperturePedestalRenderer::new);
         EntityRendererRegistry.register(FStopMod.APERTURE_CUBE_ENTITY, ApertureCubeRenderer::new);
+
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(ctx -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.level == null) return;
+
+            // Рыжие аутлайны и линии соединений, когда в руке Мультитул Aperture
+            if (mc.player.getMainHandItem().is(FStopMod.APERTURE_WRENCH) || mc.player.getOffhandItem().is(FStopMod.APERTURE_WRENCH)) {
+                Vec3 cam = ctx.camera().getPosition();
+                PoseStack ps = ctx.matrixStack();
+                ps.pushPose();
+                ps.translate(-cam.x, -cam.y, -cam.z);
+                VertexConsumer lines = ctx.consumers().getBuffer(RenderType.lines());
+                BlockPos pPos = mc.player.blockPosition();
+                BlockPos.betweenClosedStream(pPos.offset(-24, -12, -24), pPos.offset(24, 12, 24)).forEach(scan -> {
+                    if (mc.level.getBlockEntity(scan) instanceof ApertureLogicBlockEntity be && !be.getLinkedPositions().isEmpty()) {
+                        LevelRenderer.renderLineBox(ps, lines, scan.getX(), scan.getY(), scan.getZ(), scan.getX() + 1, scan.getY() + 1, scan.getZ() + 1, 1.0f, 0.48f, 0.1f, 0.95f);
+                        for (BlockPos target : be.getLinkedPositions()) {
+                            LevelRenderer.renderLineBox(ps, lines, target.getX(), target.getY(), target.getZ(), target.getX() + 1, target.getY() + 2, target.getZ() + 1, 1.0f, 0.48f, 0.1f, 0.95f);
+                            org.joml.Matrix4f mat = ps.last().pose();
+                            lines.vertex(mat, scan.getX() + 0.5f, scan.getY() + 0.5f, scan.getZ() + 0.5f).color(1.0f, 0.48f, 0.1f, 1.0f).normal(0, 1, 0).endVertex();
+                            lines.vertex(mat, target.getX() + 0.5f, target.getY() + 1.0f, target.getZ() + 0.5f).color(1.0f, 0.48f, 0.1f, 1.0f).normal(0, 1, 0).endVertex();
+                        }
+                    }
+                });
+                ps.popPose();
+            }
+        });
 
         WorldRenderEvents.AFTER_TRANSLUCENT.register(ctx -> {
             if (!FStopConfig.INSTANCE.showPlacementPreview) return;

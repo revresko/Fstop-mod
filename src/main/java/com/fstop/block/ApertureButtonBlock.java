@@ -1,5 +1,6 @@
 package com.fstop.block;
 
+import com.fstop.block.entity.ApertureLogicBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -11,6 +12,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -20,12 +23,12 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public class ApertureButtonBlock extends Block {
+public class ApertureButtonBlock extends Block implements EntityBlock {
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
     private static final VoxelShape SHAPE = Shapes.or(
-        Block.box(4, 0, 4, 12, 1.5, 12),
-        Block.box(6.5, 1.5, 6.5, 9.5, 13, 9.5),
-        Block.box(5, 12, 5, 11, 16, 11)
+        Block.box(3, 0, 3, 13, 2, 13),
+        Block.box(5, 2, 5, 11, 11, 11),
+        Block.box(4, 11, 4, 12, 16, 12)
     );
 
     public ApertureButtonBlock(Properties properties) {
@@ -35,6 +38,10 @@ public class ApertureButtonBlock extends Block {
 
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(POWERED);
+    }
+
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new ApertureLogicBlockEntity(pos, state);
     }
 
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
@@ -49,7 +56,7 @@ public class ApertureButtonBlock extends Block {
             level.updateNeighborsAt(pos, this);
             level.updateNeighborsAt(pos.below(), this);
             level.playSound(null, pos, next ? SoundEvents.STONE_BUTTON_CLICK_ON : SoundEvents.STONE_BUTTON_CLICK_OFF, SoundSource.BLOCKS, 0.9f, next ? 1.15f : 0.85f);
-            player.displayClientMessage(Component.literal(next ? "§a[Aperture] Переключатель: ВКЛ (Сигнал 15)" : "§c[Aperture] Переключатель: ВЫКЛ (Сигнал 0)"), true);
+            player.displayClientMessage(Component.literal(next ? "§a[Aperture] Кнопка: ВКЛ" : "§c[Aperture] Кнопка: ВЫКЛ"), true);
         }
         return InteractionResult.SUCCESS;
     }
@@ -59,10 +66,6 @@ public class ApertureButtonBlock extends Block {
     }
 
     public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
-        return state.getValue(POWERED) ? 15 : 0;
-    }
-
-    public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         return state.getValue(POWERED) ? 15 : 0;
     }
 }

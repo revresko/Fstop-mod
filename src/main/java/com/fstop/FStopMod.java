@@ -1,6 +1,9 @@
 package com.fstop;
 
 import com.fstop.block.ApertureButtonBlock;
+import com.fstop.block.ApertureDoorBlock;
+import com.fstop.block.ApertureFloorButtonBlock;
+import com.fstop.block.entity.ApertureLogicBlockEntity;
 import com.fstop.block.AperturePedestalBlock;
 import com.fstop.network.FStopNetworking;
 import com.fstop.block.AperturePortalBlock;
@@ -51,6 +54,12 @@ public class FStopMod implements ModInitializer {
         new ApertureWallBlock(BlockBehaviour.Properties.of().strength(2.0f).sound(SoundType.METAL)));
     public static final Block APERTURE_BUTTON = registerBlock("aperture_button",
         new ApertureButtonBlock(BlockBehaviour.Properties.of().strength(1.5f).noOcclusion().sound(SoundType.METAL)));
+    public static final Block APERTURE_FLOOR_BUTTON = registerBlock("aperture_floor_button",
+        new ApertureFloorButtonBlock(BlockBehaviour.Properties.of().strength(1.5f).noOcclusion().sound(SoundType.METAL)));
+    public static final Block APERTURE_AUTO_DOOR = registerBlock("aperture_auto_door",
+        new ApertureDoorBlock(BlockBehaviour.Properties.of().strength(2.5f).noOcclusion().sound(SoundType.METAL), true));
+    public static final Block APERTURE_MANUAL_DOOR = registerBlock("aperture_manual_door",
+        new ApertureDoorBlock(BlockBehaviour.Properties.of().strength(2.0f).noOcclusion().sound(SoundType.WOOD), false));
 
     public static final Block APERTURE_PEDESTAL = registerBlock("aperture_pedestal",
         new AperturePedestalBlock(BlockBehaviour.Properties.of().strength(2.5f).lightLevel(s -> 11).noOcclusion().sound(SoundType.METAL)));
@@ -79,6 +88,12 @@ public class FStopMod implements ModInitializer {
         BuiltInRegistries.BLOCK_ENTITY_TYPE,
         new ResourceLocation(MOD_ID, "portal_be"),
         FabricBlockEntityTypeBuilder.create(AperturePortalBlockEntity::new, BLUE_PORTAL, ORANGE_PORTAL).build()
+    );
+
+    public static final BlockEntityType<ApertureLogicBlockEntity> LOGIC_BLOCK_ENTITY = Registry.register(
+        BuiltInRegistries.BLOCK_ENTITY_TYPE,
+        new ResourceLocation(MOD_ID, "logic_be"),
+        FabricBlockEntityTypeBuilder.create(ApertureLogicBlockEntity::new, APERTURE_BUTTON, APERTURE_FLOOR_BUTTON, APERTURE_AUTO_DOOR, APERTURE_MANUAL_DOOR).build()
     );
 
     public static final BlockEntityType<AperturePedestalBlockEntity> PEDESTAL_BLOCK_ENTITY = Registry.register(
@@ -170,6 +185,9 @@ public class FStopMod implements ModInitializer {
                 entries.accept(APERTURE_WRENCH);
                 entries.accept(APERTURE_PEDESTAL);
                 entries.accept(APERTURE_BUTTON);
+                entries.accept(APERTURE_FLOOR_BUTTON);
+                entries.accept(APERTURE_AUTO_DOOR);
+                entries.accept(APERTURE_MANUAL_DOOR);
                 entries.accept(UPGRADE_SCALE);
                 entries.accept(UPGRADE_RANGE_1);
                 entries.accept(UPGRADE_RANGE_2);
