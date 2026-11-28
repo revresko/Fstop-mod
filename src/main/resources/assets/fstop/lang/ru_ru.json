@@ -23,6 +23,20 @@
   "category.fstop.main": "F-Stop: Aperture Science",
   "key.fstop.open_config": "Открыть меню настроек F-Stop",
   "block.fstop.aperture_floor_button": "Напольная кнопка Aperture",
-  "block.fstop.aperture_auto_door": "Автоматическая дверь Aperture",
-  "block.fstop.aperture_manual_door": "Ручная дверь Aperture (с ручками)"
+  "block.fstop.aperture_auto_door": "Раздвижной шлюз Aperture (2x2)",
+  "block.fstop.aperture_manual_door": "Ручная дверь Aperture (с ручками)",
+  "item.fstop.aperture_mannequin": "Тестовый манекен Aperture",
+  "entity.fstop.aperture_mannequin": "Тестовый манекен Aperture",
+  "block.fstop.aperture_wire_anchor": "Кабельный изолятор Aperture",
+  "block.fstop.aperture_lever": "Настенный рубильник Aperture",
+  "block.fstop.aperture_mini_bulb": "Индикаторная лампочка Aperture",
+  "block.fstop.aperture_computer": "Ретро-компьютер Aperture",
+  "block.fstop.aperture_mug": "Кружка Aperture Science",
+  "block.fstop.aperture_notepad": "Блокнот отчётов Aperture",
+  "block.fstop.aperture_orange_wall": "Оранжевая стена Aperture (1970)",
+  "block.fstop.aperture_elevator_wall": "Панель шахты лифта Aperture",
+  "block.fstop.aperture_hall_panel": "Перфорированная панель холла",
+  "block.fstop.aperture_chamber_tile": "Плитка тестовой камеры",
+  "block.fstop.aperture_catwalk_block": "Металлический настил Aperture",
+  "block.fstop.aperture_office_carpet": "Офисный ковролин Aperture"
 }

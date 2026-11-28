@@ -2,6 +2,9 @@ package com.fstop.item;
 
 import com.fstop.block.ApertureButtonBlock;
 import com.fstop.block.ApertureDoorBlock;
+import com.fstop.block.ApertureGateBlock;
+import com.fstop.block.ApertureLeverBlock;
+import com.fstop.block.ApertureWireAnchorBlock;
 import com.fstop.block.ApertureFloorButtonBlock;
 import com.fstop.block.AperturePortalBlock;
 import com.fstop.block.entity.ApertureLogicBlockEntity;
@@ -30,7 +33,7 @@ public class ApertureWrenchItem extends Item {
     }
 
     private boolean isButton(Block b) {
-        return b instanceof ApertureButtonBlock || b instanceof ApertureFloorButtonBlock;
+        return b instanceof ApertureButtonBlock || b instanceof ApertureFloorButtonBlock || b instanceof ApertureLeverBlock;
     }
 
     public InteractionResult useOn(UseOnContext context) {
@@ -46,6 +49,18 @@ public class ApertureWrenchItem extends Item {
 
         // Shift + ПКМ: смена начального режима (открыто/закрыто, заперто, вкл/выкл)
         if (player.isShiftKeyDown()) {
+            if (block instanceof ApertureGateBlock) {
+                if (!level.isClientSide) {
+                    BlockPos base = ApertureGateBlock.getBasePos(pos, state);
+                    if (level.getBlockEntity(base) instanceof ApertureLogicBlockEntity be) {
+                        be.toggleDefaultState();
+                        boolean inv = be.isDefaultOpenOrInverted();
+                        player.displayClientMessage(Component.literal(inv ? "§e[Мультитул] Шлюз 2x2: начально ОТКРЫТ" : "§b[Мультитул] Шлюз 2x2: начально ЗАКРЫТ"), true);
+                        level.playSound(null, base, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.8f, 1.4f);
+                    }
+                }
+                return InteractionResult.SUCCESS;
+            }
             if (block instanceof ApertureDoorBlock door) {
                 if (!level.isClientSide) {
                     BlockPos base = door.getBaseDoorPos(level, pos);
@@ -86,10 +101,11 @@ public class ApertureWrenchItem extends Item {
         }
 
         // Обычный ПКМ: выбор 1-го объекта и соединение со 2-м
-        if (isButton(block) || block instanceof ApertureDoorBlock || block instanceof AperturePortalBlock) {
+        if (isButton(block) || block instanceof ApertureWireAnchorBlock || block instanceof ApertureDoorBlock || block instanceof ApertureGateBlock || block instanceof AperturePortalBlock) {
             BlockPos targetPos = pos;
             if (block instanceof AperturePortalBlock) targetPos = AperturePortalBlock.getBasePos(pos, state);
             if (block instanceof ApertureDoorBlock door) targetPos = door.getBaseDoorPos(level, pos);
+            if (block instanceof ApertureGateBlock) targetPos = ApertureGateBlock.getBasePos(pos, state);
 
             if (!nbt.contains("SelPos")) {
                 if (!level.isClientSide) {
@@ -112,6 +128,19 @@ public class ApertureWrenchItem extends Item {
                 BlockState firstState = level.getBlockState(firstPos);
                 Block firstBlock = firstState.getBlock();
 
+                // 0. Соединение декоративных проводов (Изолятор <-> Изолятор)
+                if (firstBlock instanceof ApertureWireAnchorBlock && block instanceof ApertureWireAnchorBlock) {
+                    if (!level.isClientSide) {
+                        if (level.getBlockEntity(firstPos) instanceof ApertureLogicBlockEntity b1 && level.getBlockEntity(targetPos) instanceof ApertureLogicBlockEntity b2) {
+                            b1.addLink(targetPos);
+                            b2.addLink(firstPos);
+                            level.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8f, 1.4f);
+                            player.displayClientMessage(Component.literal("§a[Мультитул] Декоративный кабель протянут!"), true);
+                        }
+                    }
+                    return InteractionResult.SUCCESS;
+                }
+
                 // 1. Соединение Портал <-> Портал
                 if (firstBlock instanceof AperturePortalBlock p1 && block instanceof AperturePortalBlock p2) {
                     if (p1.isBluePortal() == p2.isBluePortal()) {
@@ -132,10 +161,10 @@ return InteractionResult.SUCCESS;
 // 2. Соединение Кнопка <-> Автоматическая дверь
 BlockPos btnPos = null;
 BlockPos doorPos = null;
-if (isButton(firstBlock) && block instanceof ApertureDoorBlock d2 && d2.isAutomaticDoor()) {
+if (isButton(firstBlock) && (block instanceof ApertureGateBlock || (block instanceof ApertureDoorBlock d2 && d2.isAutomaticDoor()))) {
 btnPos = firstPos;
 doorPos = targetPos;
-} else if (isButton(block) && firstBlock instanceof ApertureDoorBlock d1 && d1.isAutomaticDoor()) {
+} else if (isButton(block) && (firstBlock instanceof ApertureGateBlock || (firstBlock instanceof ApertureDoorBlock d1 && d1.isAutomaticDoor()))) {
 btnPos = targetPos;
 doorPos = firstPos;
 }

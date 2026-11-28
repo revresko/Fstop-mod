@@ -7,7 +7,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.fstop.client.gui.FStopConfigScreen;
 import com.fstop.client.render.AperturePedestalRenderer;
 import com.fstop.client.render.AperturePortalRenderer;
+import com.fstop.block.ApertureWireAnchorBlock;
 import com.fstop.client.render.entity.ApertureCubeRenderer;
+import com.fstop.client.render.entity.ApertureMannequinRenderer;
 import com.fstop.config.FStopConfig;
 import com.fstop.item.CapturedPhotoItem;
 import com.fstop.item.FStopCameraItem;
@@ -149,9 +151,87 @@ public class FStopClient implements ClientModInitializer {
         BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.BLUE_PORTAL, RenderType.translucent());
         BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.ORANGE_PORTAL, RenderType.translucent());
         BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.APERTURE_PEDESTAL, RenderType.translucent());
+        BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.APERTURE_AUTO_DOOR, RenderType.cutout());
         BlockEntityRenderers.register(FStopMod.PORTAL_BLOCK_ENTITY, AperturePortalRenderer::new);
         BlockEntityRenderers.register(FStopMod.PEDESTAL_BLOCK_ENTITY, AperturePedestalRenderer::new);
         EntityRendererRegistry.register(FStopMod.APERTURE_CUBE_ENTITY, ApertureCubeRenderer::new);
+        EntityRendererRegistry.register(FStopMod.APERTURE_MANNEQUIN_ENTITY, ApertureMannequinRenderer::new);
+
+        // Объёмные чёрные 3D-кабели (1 пиксель толщиной), привязанные точно к штырькам изоляторов
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(ctx -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.level == null) return;
+            Vec3 cam = ctx.camera().getPosition();
+            PoseStack ps = ctx.matrixStack();
+            ps.pushPose();
+            ps.translate(-cam.x, -cam.y, -cam.z);
+            BlockPos pPos = mc.player.blockPosition();
+            BlockPos.betweenClosedStream(pPos.offset(-28, -14, -28), pPos.offset(28, 14, 28)).forEach(scan -> {
+                BlockState st1 = mc.level.getBlockState(scan);
+                if (st1.getBlock() instanceof ApertureWireAnchorBlock && mc.level.getBlockEntity(scan) instanceof ApertureLogicBlockEntity be) {
+                    Direction d1 = st1.getValue(ApertureWireAnchorBlock.FACING);
+                    float x1 = scan.getX() + 0.5f - d1.getStepX() * 0.25f;
+                    float y1 = scan.getY() + 0.5f - d1.getStepY() * 0.25f;
+                    float z1 = scan.getZ() + 0.5f - d1.getStepZ() * 0.25f;
+                    for (BlockPos target : be.getLinkedPositions()) {
+                        BlockState st2 = mc.level.getBlockState(target);
+                        if (scan.asLong() < target.asLong() && st2.getBlock() instanceof ApertureWireAnchorBlock) {
+                            Direction d2 = st2.getValue(ApertureWireAnchorBlock.FACING);
+                            float x2 = target.getX() + 0.5f - d2.getStepX() * 0.25f;
+                            float y2 = target.getY() + 0.5f - d2.getStepY() * 0.25f;
+                            float z2 = target.getZ() + 0.5f - d2.getStepZ() * 0.25f;
+                            int segs = 14;
+                            float r = 0.032f;
+                            for (int i = 0; i != segs; i = i + 1) {
+                                float t1 = (float) i / segs;
+                                float t2 = (float) (i + 1) / segs;
+                                float sag1 = 4.0f * t1 * (1.0f - t1) * 0.55f;
+                                float sag2 = 4.0f * t2 * (1.0f - t2) * 0.55f;
+                                double ax = x1 + (x2 - x1) * t1, ay = y1 + (y2 - y1) * t1 - sag1, az = z1 + (z2 - z1) * t1;
+                                double bx = x1 + (x2 - x1) * t2, by = y1 + (y2 - y1) * t2 - sag2, bz = z1 + (z2 - z1) * t2;
+                                DebugRenderer.renderFilledBox(ps, ctx.consumers(),
+                                    Math.min(ax, bx) - r, Math.min(ay, by) - r, Math.min(az, bz) - r,
+                                    Math.max(ax, bx) + r, Math.max(ay, by) + r, Math.max(az, bz) + r,
+                                    0.07f, 0.08f, 0.10f, 1.0f);
+                            }
+                        }
+                    }
+                }
+            });
+            ps.popPose();
+        });
+
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(ctx -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.level == null) return;
+            Vec3 cam = ctx.camera().getPosition();
+            PoseStack ps = ctx.matrixStack();
+            ps.pushPose();
+            ps.translate(-cam.x, -cam.y, -cam.z);
+            VertexConsumer lines = ctx.consumers().getBuffer(RenderType.lines());
+            org.joml.Matrix4f mat = ps.last().pose();
+            BlockPos pPos = mc.player.blockPosition();
+            BlockPos.betweenClosedStream(pPos.offset(-28, -14, -28), pPos.offset(28, 14, 28)).forEach(scan -> {
+                if (mc.level.getBlockState(scan).getBlock() instanceof ApertureWireAnchorBlock && mc.level.getBlockEntity(scan) instanceof ApertureLogicBlockEntity be) {
+                    for (BlockPos target : be.getLinkedPositions()) {
+                        if (scan.asLong() < target.asLong() && mc.level.getBlockState(target).getBlock() instanceof ApertureWireAnchorBlock) {
+                            float x1 = scan.getX() + 0.5f, y1 = scan.getY() + 0.5f, z1 = scan.getZ() + 0.5f;
+                            float x2 = target.getX() + 0.5f, y2 = target.getY() + 0.5f, z2 = target.getZ() + 0.5f;
+                            int segs = 12;
+                            for (int i = 0; i != segs; i = i + 1) {
+                                float t1 = (float) i / segs;
+                                float t2 = (float) (i + 1) / segs;
+                                float sag1 = 4.0f * t1 * (1.0f - t1) * 0.65f;
+                                float sag2 = 4.0f * t2 * (1.0f - t2) * 0.65f;
+                                lines.vertex(mat, x1 + (x2 - x1) * t1, y1 + (y2 - y1) * t1 - sag1, z1 + (z2 - z1) * t1).color(0.08f, 0.09f, 0.11f, 1.0f).normal(0, 1, 0).endVertex();
+                                lines.vertex(mat, x1 + (x2 - x1) * t2, y1 + (y2 - y1) * t2 - sag2, z1 + (z2 - z1) * t2).color(0.08f, 0.09f, 0.11f, 1.0f).normal(0, 1, 0).endVertex();
+                            }
+                        }
+                    }
+                }
+            });
+            ps.popPose();
+        });
 
         WorldRenderEvents.AFTER_TRANSLUCENT.register(ctx -> {
             Minecraft mc = Minecraft.getInstance();
@@ -166,7 +246,7 @@ public class FStopClient implements ClientModInitializer {
                 VertexConsumer lines = ctx.consumers().getBuffer(RenderType.lines());
                 BlockPos pPos = mc.player.blockPosition();
                 BlockPos.betweenClosedStream(pPos.offset(-24, -12, -24), pPos.offset(24, 12, 24)).forEach(scan -> {
-                    if (mc.level.getBlockEntity(scan) instanceof ApertureLogicBlockEntity be && !be.getLinkedPositions().isEmpty()) {
+                    if (!(mc.level.getBlockState(scan).getBlock() instanceof ApertureWireAnchorBlock) && mc.level.getBlockEntity(scan) instanceof ApertureLogicBlockEntity be && !be.getLinkedPositions().isEmpty()) {
                         LevelRenderer.renderLineBox(ps, lines, scan.getX(), scan.getY(), scan.getZ(), scan.getX() + 1, scan.getY() + 1, scan.getZ() + 1, 1.0f, 0.48f, 0.1f, 0.95f);
                         for (BlockPos target : be.getLinkedPositions()) {
                             LevelRenderer.renderLineBox(ps, lines, target.getX(), target.getY(), target.getZ(), target.getX() + 1, target.getY() + 2, target.getZ() + 1, 1.0f, 0.48f, 0.1f, 0.95f);

@@ -2,12 +2,20 @@ package com.fstop;
 
 import com.fstop.block.ApertureButtonBlock;
 import com.fstop.block.ApertureDoorBlock;
+import com.fstop.block.ApertureGateBlock;
 import com.fstop.block.ApertureFloorButtonBlock;
 import com.fstop.block.entity.ApertureLogicBlockEntity;
 import com.fstop.block.AperturePedestalBlock;
 import com.fstop.network.FStopNetworking;
 import com.fstop.block.AperturePortalBlock;
+import com.fstop.block.ApertureLeverBlock;
+import com.fstop.block.ApertureMiniBulbBlock;
+import com.fstop.block.AperturePropBlock;
 import com.fstop.block.ApertureWallBlock;
+import com.fstop.block.ApertureWireAnchorBlock;
+import com.fstop.entity.ApertureMannequinEntity;
+import com.fstop.item.ApertureMannequinItem;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import com.fstop.block.entity.AperturePedestalBlockEntity;
 import com.fstop.block.entity.AperturePortalBlockEntity;
 import com.fstop.config.FStopConfig;
@@ -52,12 +60,38 @@ public class FStopMod implements ModInitializer {
         new ApertureWallBlock(BlockBehaviour.Properties.of().strength(1.0f).lightLevel(s -> 15).sound(SoundType.GLASS)));
     public static final Block APERTURE_VENT = registerBlock("aperture_vent",
         new ApertureWallBlock(BlockBehaviour.Properties.of().strength(2.0f).sound(SoundType.METAL)));
+    public static final Block APERTURE_ORANGE_WALL = registerBlock("aperture_orange_wall",
+        new ApertureWallBlock(BlockBehaviour.Properties.of().strength(2.0f).sound(SoundType.WOOD)));
+    public static final Block APERTURE_ELEVATOR_WALL = registerBlock("aperture_elevator_wall",
+        new ApertureWallBlock(BlockBehaviour.Properties.of().strength(2.5f).sound(SoundType.METAL)));
+    public static final Block APERTURE_HALL_PANEL = registerBlock("aperture_hall_panel",
+        new ApertureWallBlock(BlockBehaviour.Properties.of().strength(2.0f).sound(SoundType.METAL)));
+    public static final Block APERTURE_CHAMBER_TILE = registerBlock("aperture_chamber_tile",
+        new ApertureWallBlock(BlockBehaviour.Properties.of().strength(2.5f).sound(SoundType.STONE)));
+    public static final Block APERTURE_CATWALK_BLOCK = registerBlock("aperture_catwalk_block",
+        new ApertureWallBlock(BlockBehaviour.Properties.of().strength(2.0f).sound(SoundType.METAL)));
+    public static final Block APERTURE_OFFICE_CARPET = registerBlock("aperture_office_carpet",
+        new ApertureWallBlock(BlockBehaviour.Properties.of().strength(1.0f).sound(SoundType.WOOL)));
+
+    public static final Block APERTURE_WIRE_ANCHOR = registerBlock("aperture_wire_anchor",
+        new ApertureWireAnchorBlock(BlockBehaviour.Properties.of().strength(1.0f).noOcclusion().sound(SoundType.METAL)));
+    public static final Block APERTURE_MINI_BULB = registerBlock("aperture_mini_bulb",
+        new ApertureMiniBulbBlock(BlockBehaviour.Properties.of().strength(0.5f).lightLevel(s -> 12).noOcclusion().sound(SoundType.GLASS)));
+    public static final Block APERTURE_LEVER = registerBlock("aperture_lever",
+        new ApertureLeverBlock(BlockBehaviour.Properties.of().strength(1.5f).noOcclusion().sound(SoundType.METAL)));
+
+    public static final Block APERTURE_COMPUTER = registerBlock("aperture_computer",
+        new AperturePropBlock(BlockBehaviour.Properties.of().strength(1.0f).lightLevel(s -> s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED) ? 7 : 0).noOcclusion().sound(SoundType.METAL), Block.box(2, 0, 2, 14, 10.5, 14), 0));
+    public static final Block APERTURE_MUG = registerBlock("aperture_mug",
+        new AperturePropBlock(BlockBehaviour.Properties.of().strength(0.5f).noOcclusion().sound(SoundType.GLASS), Block.box(6, 0, 6, 11, 4.5, 10), 1));
+    public static final Block APERTURE_NOTEPAD = registerBlock("aperture_notepad",
+        new AperturePropBlock(BlockBehaviour.Properties.of().strength(0.3f).noOcclusion().sound(SoundType.WOOD), Block.box(4, 0, 3, 13, 1.0, 13), 2));
     public static final Block APERTURE_BUTTON = registerBlock("aperture_button",
         new ApertureButtonBlock(BlockBehaviour.Properties.of().strength(1.5f).noOcclusion().sound(SoundType.METAL)));
     public static final Block APERTURE_FLOOR_BUTTON = registerBlock("aperture_floor_button",
         new ApertureFloorButtonBlock(BlockBehaviour.Properties.of().strength(1.5f).noOcclusion().sound(SoundType.METAL)));
     public static final Block APERTURE_AUTO_DOOR = registerBlock("aperture_auto_door",
-        new ApertureDoorBlock(BlockBehaviour.Properties.of().strength(2.5f).noOcclusion().sound(SoundType.METAL), true));
+        new ApertureGateBlock(BlockBehaviour.Properties.of().strength(2.5f).noOcclusion().sound(SoundType.METAL)));
     public static final Block APERTURE_MANUAL_DOOR = registerBlock("aperture_manual_door",
         new ApertureDoorBlock(BlockBehaviour.Properties.of().strength(2.0f).noOcclusion().sound(SoundType.WOOD), false));
 
@@ -93,7 +127,7 @@ public class FStopMod implements ModInitializer {
     public static final BlockEntityType<ApertureLogicBlockEntity> LOGIC_BLOCK_ENTITY = Registry.register(
         BuiltInRegistries.BLOCK_ENTITY_TYPE,
         new ResourceLocation(MOD_ID, "logic_be"),
-        FabricBlockEntityTypeBuilder.create(ApertureLogicBlockEntity::new, APERTURE_BUTTON, APERTURE_FLOOR_BUTTON, APERTURE_AUTO_DOOR, APERTURE_MANUAL_DOOR).build()
+        FabricBlockEntityTypeBuilder.create(ApertureLogicBlockEntity::new, APERTURE_BUTTON, APERTURE_FLOOR_BUTTON, APERTURE_AUTO_DOOR, APERTURE_MANUAL_DOOR, APERTURE_LEVER, APERTURE_WIRE_ANCHOR).build()
     );
 
     public static final BlockEntityType<AperturePedestalBlockEntity> PEDESTAL_BLOCK_ENTITY = Registry.register(
@@ -133,6 +167,21 @@ public class FStopMod implements ModInitializer {
         new ResourceLocation(MOD_ID, "aperture_wrench"),
         new ApertureWrenchItem(new FabricItemSettings().stacksTo(1))
     );
+    public static final EntityType<ApertureMannequinEntity> APERTURE_MANNEQUIN_ENTITY = Registry.register(
+        BuiltInRegistries.ENTITY_TYPE,
+        new ResourceLocation(MOD_ID, "aperture_mannequin"),
+        FabricEntityTypeBuilder.create(MobCategory.MISC, ApertureMannequinEntity::new)
+            .dimensions(EntityDimensions.scalable(0.6f, 1.95f))
+            .trackRangeBlocks(64)
+            .build()
+    );
+
+    public static final Item APERTURE_MANNEQUIN_ITEM = Registry.register(
+        BuiltInRegistries.ITEM,
+        new ResourceLocation(MOD_ID, "aperture_mannequin"),
+        new ApertureMannequinItem(new FabricItemSettings().stacksTo(16))
+    );
+
     public static final Item APERTURE_CUBE_ITEM = Registry.register(
         BuiltInRegistries.ITEM,
         new ResourceLocation(MOD_ID, "aperture_cube"),
@@ -194,6 +243,13 @@ public class FStopMod implements ModInitializer {
                 entries.accept(UPGRADE_RANGE_3);
                 entries.accept(UPGRADE_WIDE);
                 entries.accept(APERTURE_CUBE_ITEM);
+                entries.accept(APERTURE_MANNEQUIN_ITEM);
+                entries.accept(APERTURE_WIRE_ANCHOR);
+                entries.accept(APERTURE_LEVER);
+                entries.accept(APERTURE_MINI_BULB);
+                entries.accept(APERTURE_COMPUTER);
+                entries.accept(APERTURE_MUG);
+                entries.accept(APERTURE_NOTEPAD);
                 entries.accept(BLUE_PORTAL_ITEM);
                 entries.accept(ORANGE_PORTAL_ITEM);
                 entries.accept(APERTURE_WHITE_PANEL);
@@ -202,12 +258,19 @@ public class FStopMod implements ModInitializer {
                 entries.accept(APERTURE_MOSAIC_FLOOR);
                 entries.accept(APERTURE_CEILING_LIGHT);
                 entries.accept(APERTURE_VENT);
+                entries.accept(APERTURE_ORANGE_WALL);
+                entries.accept(APERTURE_ELEVATOR_WALL);
+                entries.accept(APERTURE_HALL_PANEL);
+                entries.accept(APERTURE_CHAMBER_TILE);
+                entries.accept(APERTURE_CATWALK_BLOCK);
+                entries.accept(APERTURE_OFFICE_CARPET);
             })
             .build()
     );
 
     public void onInitialize() {
         FStopConfig.load();
+        FabricDefaultAttributeRegistry.register(APERTURE_MANNEQUIN_ENTITY, ApertureMannequinEntity.createAttributes());
         FStopNetworking.registerServer();
     }
 }

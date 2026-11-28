@@ -1,6 +1,7 @@
 package com.fstop.block;
 
 import com.fstop.block.entity.ApertureLogicBlockEntity;
+import com.fstop.FStopMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -50,6 +51,7 @@ public class ApertureButtonBlock extends Block implements EntityBlock {
 
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        if (player.getItemInHand(hand).is(FStopMod.APERTURE_WRENCH)) return InteractionResult.PASS;
         boolean next = !state.getValue(POWERED);
         if (!level.isClientSide) {
             level.setBlockAndUpdate(pos, state.setValue(POWERED, next));

@@ -24,7 +24,7 @@ public class ApertureCubeEntity extends Entity {
 
     public ApertureCubeEntity(EntityType type, Level level) {
         super(type, level);
-        this.blocksBuilding = true;
+        this.blocksBuilding = true; this.setMaxUpStep(0.65f);
     }
 
     protected void defineSynchedData() {

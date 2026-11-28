@@ -1,1 +1,1 @@
-{"parent": "fstop:block/aperture_auto_door_closed"}
+{"parent": "minecraft:item/generated", "textures": {"layer0": "fstop:block/aperture_gate_2x2"}}
