@@ -3,7 +3,16 @@
   "item.fstop.aperture_film": "Плёнка Aperture Science",
   "item.fstop.captured_photo": "Проявленный снимок",
   "item.fstop.aperture_wrench": "Отвёртка связи Aperture",
+  "item.fstop.aperture_upgrade_core": "Модуль улучшения (Заготовка)",
+  "block.fstop.aperture_pedestal": "Пьедестал Aperture Science",
   "block.fstop.aperture_white_panel": "Белая портальная панель Aperture",
+  "block.fstop.aperture_yellow_wall": "Жёлтая офисная стена Aperture",
+  "block.fstop.aperture_dark_wall": "Тёмная индустриальная стена Aperture",
+  "block.fstop.aperture_mosaic_floor": "Мозаичный пол Aperture",
+  "block.fstop.aperture_ceiling_light": "Потолочная световая панель Aperture",
+  "block.fstop.aperture_vent": "Вентиляционная решётка Aperture",
   "block.fstop.blue_portal": "Синий портал Aperture (2x3)",
-  "block.fstop.orange_portal": "Оранжевый портал Aperture (2x3)"
+  "block.fstop.orange_portal": "Оранжевый портал Aperture (2x3)",
+  "category.fstop.main": "F-Stop: Aperture Science",
+  "key.fstop.open_config": "Открыть меню настроек F-Stop"
 }

@@ -1,30 +1,48 @@
 package com.fstop;
+import com.fstop.block.AperturePedestalBlock;
 import com.fstop.block.AperturePortalBlock;
+import com.fstop.block.ApertureWallBlock;
+import com.fstop.block.entity.AperturePedestalBlockEntity;
 import com.fstop.block.entity.AperturePortalBlockEntity;
+import com.fstop.config.FStopConfig;
 import com.fstop.item.ApertureWrenchItem;
 import com.fstop.item.CapturedPhotoItem;
 import com.fstop.item.FStopCameraItem;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.item.v1.FabricItemSettings;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 public class FStopMod implements ModInitializer {
 public static final String MOD_ID = "fstop";
-public static final Block APERTURE_WHITE_PANEL = Registry.register(
-BuiltInRegistries.BLOCK,
-new ResourceLocation(MOD_ID, "aperture_white_panel"),
-new Block(BlockBehaviour.Properties.of().strength(1.5f).sound(SoundType.METAL))
-);
+// Строительные блоки Aperture Science (нельзя сфотографировать)
+public static final Block APERTURE_WHITE_PANEL = registerBlock("aperture_white_panel",
+new ApertureWallBlock(BlockBehaviour.Properties.of().strength(2.0f).sound(SoundType.METAL)));
+public static final Block APERTURE_YELLOW_WALL = registerBlock("aperture_yellow_wall",
+new ApertureWallBlock(BlockBehaviour.Properties.of().strength(2.0f).sound(SoundType.WOOD)));
+public static final Block APERTURE_DARK_WALL = registerBlock("aperture_dark_wall",
+new ApertureWallBlock(BlockBehaviour.Properties.of().strength(2.5f).sound(SoundType.METAL)));
+public static final Block APERTURE_MOSAIC_FLOOR = registerBlock("aperture_mosaic_floor",
+new ApertureWallBlock(BlockBehaviour.Properties.of().strength(2.0f).sound(SoundType.STONE)));
+public static final Block APERTURE_CEILING_LIGHT = registerBlock("aperture_ceiling_light",
+new ApertureWallBlock(BlockBehaviour.Properties.of().strength(1.0f).lightLevel(s -> 15).sound(SoundType.GLASS)));
+public static final Block APERTURE_VENT = registerBlock("aperture_vent",
+new ApertureWallBlock(BlockBehaviour.Properties.of().strength(2.0f).sound(SoundType.METAL)));
+// Пьедестал для камеры и будущих улучшений
+public static final Block APERTURE_PEDESTAL = registerBlock("aperture_pedestal",
+new AperturePedestalBlock(BlockBehaviour.Properties.of().strength(2.5f).lightLevel(s -> 11).noOcclusion().sound(SoundType.METAL)));
+// Порталы 2x3
 public static final Block BLUE_PORTAL = Registry.register(
 BuiltInRegistries.BLOCK,
 new ResourceLocation(MOD_ID, "blue_portal"),
@@ -40,10 +58,10 @@ BuiltInRegistries.BLOCK_ENTITY_TYPE,
 new ResourceLocation(MOD_ID, "portal_be"),
 FabricBlockEntityTypeBuilder.create(AperturePortalBlockEntity::new, BLUE_PORTAL, ORANGE_PORTAL).build()
 );
-public static final Item APERTURE_WHITE_PANEL_ITEM = Registry.register(
-BuiltInRegistries.ITEM,
-new ResourceLocation(MOD_ID, "aperture_white_panel"),
-new BlockItem(APERTURE_WHITE_PANEL, new FabricItemSettings())
+public static final BlockEntityType PEDESTAL_BLOCK_ENTITY = Registry.register(
+BuiltInRegistries.BLOCK_ENTITY_TYPE,
+new ResourceLocation(MOD_ID, "pedestal_be"),
+FabricBlockEntityTypeBuilder.create(AperturePedestalBlockEntity::new, APERTURE_PEDESTAL).build()
 );
 public static final Item BLUE_PORTAL_ITEM = Registry.register(
 BuiltInRegistries.ITEM,
@@ -55,6 +73,7 @@ BuiltInRegistries.ITEM,
 new ResourceLocation(MOD_ID, "orange_portal"),
 new BlockItem(ORANGE_PORTAL, new FabricItemSettings().stacksTo(1))
 );
+// Инструменты и предметы
 public static final Item FSTOP_CAMERA = Registry.register(
 BuiltInRegistries.ITEM,
 new ResourceLocation(MOD_ID, "fstop_camera"),
@@ -75,15 +94,41 @@ BuiltInRegistries.ITEM,
 new ResourceLocation(MOD_ID, "aperture_wrench"),
 new ApertureWrenchItem(new FabricItemSettings().stacksTo(1))
 );
-public void onInitialize() {
-ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
+public static final Item APERTURE_UPGRADE_CORE = Registry.register(
+BuiltInRegistries.ITEM,
+new ResourceLocation(MOD_ID, "aperture_upgrade_core"),
+new Item(new FabricItemSettings().stacksTo(1))
+);
+private static Block registerBlock(String name, Block block) {
+ResourceLocation id = new ResourceLocation(MOD_ID, name);
+Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new FabricItemSettings()));
+return Registry.register(BuiltInRegistries.BLOCK, id, block);
+}
+public static final CreativeModeTab FSTOP_TAB = Registry.register(
+BuiltInRegistries.CREATIVE_MODE_TAB,
+new ResourceLocation(MOD_ID, "fstop_tab"),
+FabricItemGroup.builder()
+.title(Component.literal("F-Stop: Aperture Science"))
+.icon(() -> new ItemStack(FSTOP_CAMERA))
+.displayItems((params, entries) -> {
 entries.accept(FSTOP_CAMERA);
 entries.accept(APERTURE_FILM);
 entries.accept(CAPTURED_PHOTO);
 entries.accept(APERTURE_WRENCH);
-entries.accept(APERTURE_WHITE_PANEL_ITEM);
+entries.accept(APERTURE_PEDESTAL);
+entries.accept(APERTURE_UPGRADE_CORE);
 entries.accept(BLUE_PORTAL_ITEM);
 entries.accept(ORANGE_PORTAL_ITEM);
-});
+entries.accept(APERTURE_WHITE_PANEL);
+entries.accept(APERTURE_YELLOW_WALL);
+entries.accept(APERTURE_DARK_WALL);
+entries.accept(APERTURE_MOSAIC_FLOOR);
+entries.accept(APERTURE_CEILING_LIGHT);
+entries.accept(APERTURE_VENT);
+})
+.build()
+);
+public void onInitialize() {
+FStopConfig.load();
 }
 }

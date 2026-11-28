@@ -2,6 +2,7 @@ package com.fstop.block;
 
 import com.fstop.FStopMod;
 import com.fstop.block.entity.AperturePortalBlockEntity;
+import com.fstop.config.FStopConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -60,7 +61,15 @@ public class AperturePortalBlock extends HorizontalDirectionalBlock implements E
     }
 
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        return this.defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
+        Direction face = ctx.getClickedFace();
+        if (face.getAxis().isVertical()) {
+            return null;
+        }
+        BlockPos basePos = ctx.getClickedPos();
+        if (!canPlacePortal(ctx.getLevel(), basePos, face)) {
+            return null;
+        }
+        return this.defaultBlockState().setValue(FACING, face);
     }
 
     public static List<BlockPos> getStructurePositions(BlockPos basePos, Direction facing) {
@@ -87,8 +96,16 @@ public class AperturePortalBlock extends HorizontalDirectionalBlock implements E
     }
 
     public static boolean canPlacePortal(Level level, BlockPos basePos, Direction facing) {
+        if (facing.getAxis().isVertical()) return false;
+        Direction wallDir = facing.getOpposite();
         for (BlockPos p : getStructurePositions(basePos, facing)) {
             if (!level.getBlockState(p).canBeReplaced()) return false;
+            if (FStopConfig.INSTANCE.portalsRequireWhitePanels) {
+                BlockPos wallPos = p.relative(wallDir);
+                if (!level.getBlockState(wallPos).is(FStopMod.APERTURE_WHITE_PANEL)) {
+                    return false;
+                }
+            }
         }
         return true;
     }
@@ -186,8 +203,8 @@ public class AperturePortalBlock extends HorizontalDirectionalBlock implements E
             entity.teleportTo(tx, ty, tz);
             level.playSound(null, destBase, SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 0.8f, isBlue ? 0.9f : 1.3f);
             if (level instanceof ServerLevel sl) {
-sl.sendParticles(ParticleTypes.PORTAL, tx, ty + 1.0, tz, 25, 0.4, 0.8, 0.4, 0.1);
-}
-}
-}
+                sl.sendParticles(ParticleTypes.PORTAL, tx, ty + 1.0, tz, 25, 0.4, 0.8, 0.4, 0.1);
+            }
+        }
+    }
 }

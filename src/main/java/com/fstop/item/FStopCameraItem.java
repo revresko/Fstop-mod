@@ -2,6 +2,8 @@ package com.fstop.item;
 
 import com.fstop.FStopMod;
 import com.fstop.block.AperturePortalBlock;
+import com.fstop.block.ApertureWallBlock;
+import com.fstop.config.FStopConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -41,6 +43,10 @@ public class FStopCameraItem extends Item {
         return ItemStack.EMPTY;
     }
 
+    private boolean isFilmFree(Player player) {
+        return player.getAbilities().instabuild || !FStopConfig.INSTANCE.requireFilmInSurvival;
+    }
+
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         Level level = player.level();
         if (target instanceof Player || target instanceof EnderDragon || target instanceof WitherBoss) {
@@ -51,7 +57,7 @@ public class FStopCameraItem extends Item {
         }
 
         ItemStack filmStack = findFilm(player);
-        if (!player.getAbilities().instabuild && filmStack.isEmpty()) {
+        if (!isFilmFree(player) && filmStack.isEmpty()) {
             if (!level.isClientSide) {
                 player.displayClientMessage(Component.literal("§c[F-Stop] Нет плёнки Aperture в инвентаре!"), true);
                 level.playSound(null, target.blockPosition(), SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.8f, 1.4f);
@@ -60,7 +66,7 @@ public class FStopCameraItem extends Item {
         }
 
         if (!level.isClientSide) {
-            if (!player.getAbilities().instabuild) {
+            if (!isFilmFree(player)) {
                 filmStack.shrink(1);
             }
 
@@ -69,69 +75,67 @@ public class FStopCameraItem extends Item {
             ResourceLocation entityId = BuiltInRegistries.ENTITY_TYPE.getKey(target.getType());
             nbt.putString("CapturedEntity", entityId.toString());
 
-            CompoundTag entityData = new CompoundTag();
-            target.saveWithoutId(entityData);
-            entityData.remove("UUID");
-            entityData.remove("Pos");
-            nbt.put("EntityData", entityData);
-
-            Component entityName = target.getDisplayName();
-            BlockPos pos = target.blockPosition();
-            target.discard();
-
-            if (!player.getInventory().add(photo)) {
-                player.drop(photo, false);
-            }
-
-            level.playSound(null, pos, SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS, 0.8f, 1.8f);
-            ((ServerLevel) level).sendParticles(ParticleTypes.FLASH, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, 1, 0, 0, 0, 0);
-            player.displayClientMessage(Component.literal("§a[F-Stop] Существо снято: ").append(entityName), true);
-        }
-        return InteractionResult.SUCCESS;
-    }
-
-    public InteractionResult useOn(UseOnContext context) {
-        Level level = context.getLevel();
-        Player player = context.getPlayer();
-        if (player == null) return InteractionResult.PASS;
-
-        BlockPos pos = context.getClickedPos();
-        BlockState state = level.getBlockState(pos);
-        if (state.isAir() || state.getDestroySpeed(level, pos) == -1.0f || state.hasBlockEntity()) {
-            if (!level.isClientSide && state.hasBlockEntity()) {
-                player.displayClientMessage(Component.literal("§c[F-Stop] Нельзя сфотографировать контейнер или механизм!"), true);
-            }
-            return InteractionResult.FAIL;
-        }
-
-        ItemStack filmStack = findFilm(player);
-        if (!player.getAbilities().instabuild && filmStack.isEmpty()) {
-            if (!level.isClientSide) {
-                player.displayClientMessage(Component.literal("§c[F-Stop] Нет плёнки Aperture в инвентаре!"), true);
-                level.playSound(null, pos, SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.8f, 1.4f);
-            }
-            return InteractionResult.FAIL;
-        }
-
-        if (!level.isClientSide) {
-            if (!player.getAbilities().instabuild) {
-                filmStack.shrink(1);
-            }
-
-            ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-            ItemStack photo = new ItemStack(FStopMod.CAPTURED_PHOTO);
-            CompoundTag nbt = photo.getOrCreateTag();
-            nbt.putString("CapturedBlock", blockId.toString());
-
-            if (state.getBlock() instanceof AperturePortalBlock) {
-                nbt.putInt("PortalLinkId", state.getValue(AperturePortalBlock.LINK_ID));
-                AperturePortalBlock.removePortalStructure(level, pos, state);
-            } else {
-                nbt.put("CapturedState", NbtUtils.writeBlockState(state));
-                level.removeBlock(pos, false);
-            }
-
-            if (!player.getInventory().add(photo)) {
+CompoundTag entityData = new CompoundTag();
+target.saveWithoutId(entityData);
+entityData.remove("UUID");
+entityData.remove("Pos");
+nbt.put("EntityData", entityData);
+Component entityName = target.getDisplayName();
+BlockPos pos = target.blockPosition();
+target.discard();
+if (!player.getInventory().add(photo)) {
+player.drop(photo, false);
+}
+level.playSound(null, pos, SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS, 0.8f, 1.8f);
+((ServerLevel) level).sendParticles(ParticleTypes.FLASH, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, 1, 0, 0, 0, 0);
+player.displayClientMessage(Component.literal("§a[F-Stop] Существо снято: ").append(entityName), true);
+}
+return InteractionResult.SUCCESS;
+}
+public InteractionResult useOn(UseOnContext context) {
+Level level = context.getLevel();
+Player player = context.getPlayer();
+if (player == null) return InteractionResult.PASS;
+BlockPos pos = context.getClickedPos();
+BlockState state = level.getBlockState(pos);
+if (state.getBlock() instanceof ApertureWallBlock) {
+if (!level.isClientSide) {
+player.displayClientMessage(Component.literal("§c[F-Stop] Защищённая конструкция Aperture Science!"), true);
+level.playSound(null, pos, SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.7f, 1.1f);
+}
+return InteractionResult.FAIL;
+}
+boolean isPortal = state.getBlock() instanceof AperturePortalBlock;
+if (state.isAir() || state.getDestroySpeed(level, pos) == -1.0f || (state.hasBlockEntity() && !isPortal)) {
+if (!level.isClientSide && state.hasBlockEntity() && !isPortal) {
+player.displayClientMessage(Component.literal("§c[F-Stop] Нельзя сфотографировать контейнер или механизм!"), true);
+}
+return InteractionResult.FAIL;
+}
+ItemStack filmStack = findFilm(player);
+if (!isFilmFree(player) && filmStack.isEmpty()) {
+if (!level.isClientSide) {
+player.displayClientMessage(Component.literal("§c[F-Stop] Нет плёнки Aperture в инвентаре!"), true);
+level.playSound(null, pos, SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.8f, 1.4f);
+}
+return InteractionResult.FAIL;
+}
+if (!level.isClientSide) {
+if (!isFilmFree(player)) {
+filmStack.shrink(1);
+}
+ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+ItemStack photo = new ItemStack(FStopMod.CAPTURED_PHOTO);
+CompoundTag nbt = photo.getOrCreateTag();
+nbt.putString("CapturedBlock", blockId.toString());
+if (isPortal) {
+nbt.putInt("PortalLinkId", state.getValue(AperturePortalBlock.LINK_ID));
+AperturePortalBlock.removePortalStructure(level, pos, state);
+} else {
+nbt.put("CapturedState", NbtUtils.writeBlockState(state));
+level.removeBlock(pos, false);
+}
+if (!player.getInventory().add(photo)) {
 player.drop(photo, false);
 }
 level.playSound(null, pos, SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS, 0.8f, 1.8f);

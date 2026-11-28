@@ -36,15 +36,15 @@ public class AperturePortalRenderer implements BlockEntityRenderer {
         BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
 
         poseStack.pushPose();
-        // Центрируем строго в плоскости экрана портала (глубина сплющена до 0.02f, чтобы ничего не выпирало!)
+        // Центрируем строго внутри овала и прижимаем к плоскости экрана
         poseStack.translate(0.5 + srcRight.getStepX() * 0.5, 1.5, 0.5 + srcRight.getStepZ() * 0.5);
         poseStack.mulPose(Axis.YP.rotationDegrees(-srcFacing.toYRot()));
-        poseStack.translate(0, 0, -0.34);
-        poseStack.scale(0.18f, 0.18f, 0.01f);
+        poseStack.translate(0, 0, -0.35);
+        poseStack.scale(0.14f, 0.14f, 0.005f);
         poseStack.mulPose(Axis.YP.rotationDegrees(dstFacing.toYRot()));
 
         BlockPos camOrigin = dest.relative(dstFacing, 2).above(1);
-        BlockPos.betweenClosedStream(camOrigin.offset(-3, -3, -3), camOrigin.offset(3, 3, 3)).forEach(scanPos -> {
+        BlockPos.betweenClosedStream(camOrigin.offset(-2, -2, -2), camOrigin.offset(2, 2, 2)).forEach(scanPos -> {
             BlockState scanState = level.getBlockState(scanPos);
             if (!scanState.isAir() && !(scanState.getBlock() instanceof AperturePortalBlock)) {
                 poseStack.pushPose();

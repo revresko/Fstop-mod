@@ -1,6 +1,8 @@
 package com.fstop.item;
+
 import com.fstop.FStopMod;
 import com.fstop.block.AperturePortalBlock;
+import com.fstop.config.FStopConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -52,8 +54,9 @@ Level level = context.getLevel();
 Player player = context.getPlayer();
 if (player == null) return InteractionResult.PASS;
 ItemStack stack = context.getItemInHand();
+Direction clickedFace = context.getClickedFace();
 BlockPos clickedPos = context.getClickedPos();
-BlockPos placePos = clickedPos.relative(context.getClickedFace());
+BlockPos placePos = clickedPos.relative(clickedFace);
 if (!level.getBlockState(placePos).canBeReplaced()) {
 return InteractionResult.FAIL;
 }
@@ -85,17 +88,20 @@ player.displayClientMessage(Component.literal("§7[F-Stop] Снимок засв
 return InteractionResult.FAIL;
 }
 if (block instanceof AperturePortalBlock) {
-if (!level.getBlockState(clickedPos).is(FStopMod.APERTURE_WHITE_PANEL)) {
+if (clickedFace.getAxis().isVertical()) {
 if (!level.isClientSide) {
-player.displayClientMessage(Component.literal("§c[F-Stop] Портал 2x3 можно проявить только на Белую портальную панель Aperture!"), true);
+player.displayClientMessage(Component.literal("§c[F-Stop] Портал можно ставить только на боковую грань стены!"), true);
 level.playSound(null, clickedPos, SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.8f, 1.2f);
 }
 return InteractionResult.FAIL;
 }
-Direction facing = player.getDirection().getOpposite();
-if (!AperturePortalBlock.canPlacePortal(level, placePos, facing)) {
+if (!AperturePortalBlock.canPlacePortal(level, placePos, clickedFace)) {
 if (!level.isClientSide) {
-player.displayClientMessage(Component.literal("§c[F-Stop] Недостаточно места для портала 2x3!"), true);
+String msg = FStopConfig.INSTANCE.portalsRequireWhitePanels
+? "§c[F-Stop] Нужна сплошная стена 2x3 из Белых портальных панелей!"
+: "§c[F-Stop] Недостаточно места 2x3 для портала!";
+player.displayClientMessage(Component.literal(msg), true);
+level.playSound(null, clickedPos, SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.8f, 1.2f);
 }
 return InteractionResult.FAIL;
 }
@@ -105,7 +111,7 @@ CompoundTag nbt = stack.getTag();
 if (nbt != null && nbt.contains("PortalLinkId")) {
 savedLink = nbt.getInt("PortalLinkId");
 }
-AperturePortalBlock.placePortalStructure(level, placePos, facing, block, savedLink);
+AperturePortalBlock.placePortalStructure(level, placePos, clickedFace, block, savedLink);
 if (!player.getAbilities().instabuild) {
 stack.shrink(1);
 }
@@ -159,7 +165,7 @@ if (block != Blocks.AIR) {
 tooltip.add(Component.literal("Объект на кадре: ").withStyle(ChatFormatting.GRAY)
 .append(block.getName().copy().withStyle(ChatFormatting.GOLD)));
 if (block instanceof AperturePortalBlock) {
-tooltip.add(Component.literal("Проявляется ТОЛЬКО на Белую панель Aperture (2x3)!").withStyle(ChatFormatting.AQUA));
+tooltip.add(Component.literal("Ставится ТОЛЬКО на стену 2x3 из Белых панелей!").withStyle(ChatFormatting.AQUA));
 } else {
 tooltip.add(Component.literal("ПКМ по блоку — проявить в мир").withStyle(ChatFormatting.DARK_GRAY));
 }
