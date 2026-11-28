@@ -1,1 +1,145 @@
-{"parent": "minecraft:block/block", "textures": {"tex": "fstop:block/aperture_mug", "particle": "fstop:block/aperture_mug"}, "elements": [{"name": "cup", "faces": {"north": {"uv": [0, 0, 16, 16], "texture": "#tex"}, "south": {"uv": [0, 0, 16, 16], "texture": "#tex"}, "east": {"uv": [0, 0, 16, 16], "texture": "#tex"}, "west": {"uv": [0, 0, 16, 16], "texture": "#tex"}, "up": {"uv": [0, 0, 16, 16], "texture": "#tex"}, "down": {"uv": [0, 0, 16, 16], "texture": "#tex"}}, "from": [6, 0, 6], "to": [10, 5, 10]}, {"name": "h1", "faces": {"north": {"uv": [0, 0, 16, 16], "texture": "#tex"}, "south": {"uv": [0, 0, 16, 16], "texture": "#tex"}, "east": {"uv": [0, 0, 16, 16], "texture": "#tex"}, "west": {"uv": [0, 0, 16, 16], "texture": "#tex"}, "up": {"uv": [0, 0, 16, 16], "texture": "#tex"}, "down": {"uv": [0, 0, 16, 16], "texture": "#tex"}}, "from": [10, 1, 7.5], "to": [11.5, 4, 8.5]}]}
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "tex": "fstop:block/aperture_mug",
+    "particle": "fstop:block/aperture_mug"
+  },
+  "elements": [
+    {
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": "#tex"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": "#tex"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": "#tex"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": "#tex"
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": "#tex"
+        },
+        "down": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": "#tex"
+        }
+      },
+      "from": [
+        6,
+        0,
+        6
+      ],
+      "to": [
+        10,
+        5,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            8,
+            12,
+            14
+          ],
+          "texture": "#tex"
+        },
+        "south": {
+          "uv": [
+            8,
+            8,
+            12,
+            14
+          ],
+          "texture": "#tex"
+        },
+        "east": {
+          "uv": [
+            8,
+            8,
+            12,
+            14
+          ],
+          "texture": "#tex"
+        },
+        "west": {
+          "uv": [
+            8,
+            8,
+            12,
+            14
+          ],
+          "texture": "#tex"
+        },
+        "up": {
+          "uv": [
+            8,
+            8,
+            12,
+            14
+          ],
+          "texture": "#tex"
+        },
+        "down": {
+          "uv": [
+            8,
+            8,
+            12,
+            14
+          ],
+          "texture": "#tex"
+        }
+      },
+      "from": [
+        10,
+        1,
+        7.5
+      ],
+      "to": [
+        11.5,
+        4,
+        8.5
+      ]
+    }
+  ]
+}
