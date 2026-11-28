@@ -18,6 +18,7 @@ public class ApertureLogicBlockEntity extends BlockEntity {
     private final List<BlockPos> linkedPositions = new ArrayList<>();
     private boolean defaultOpenOrInverted = false;
     private boolean locked = false;
+    private String floorName = "Этаж 1 — Тестовый зал";
 
     public ApertureLogicBlockEntity(BlockPos pos, BlockState state) {
         super(FStopMod.LOGIC_BLOCK_ENTITY, pos, state);
@@ -48,6 +49,15 @@ public class ApertureLogicBlockEntity extends BlockEntity {
         sync();
     }
 
+    public String getFloorName() {
+        return floorName;
+    }
+
+    public void setFloorName(String name) {
+        this.floorName = name;
+        sync();
+    }
+
     public boolean isLocked() {
         return locked;
     }
@@ -73,6 +83,7 @@ public class ApertureLogicBlockEntity extends BlockEntity {
         tag.put("Links", list);
         tag.putBoolean("DefaultOpen", defaultOpenOrInverted);
         tag.putBoolean("Locked", locked);
+        tag.putString("FloorName", floorName);
     }
 
     public void load(CompoundTag tag) {
@@ -86,6 +97,7 @@ public class ApertureLogicBlockEntity extends BlockEntity {
         }
         defaultOpenOrInverted = tag.getBoolean("DefaultOpen");
         locked = tag.getBoolean("Locked");
+        if (tag.contains("FloorName")) floorName = tag.getString("FloorName");
     }
 
     public CompoundTag getUpdateTag() {

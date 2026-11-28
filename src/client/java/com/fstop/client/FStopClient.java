@@ -4,11 +4,13 @@ import com.fstop.FStopMod;
 import com.fstop.block.AperturePortalBlock;
 import com.fstop.block.entity.ApertureLogicBlockEntity;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.fstop.client.gui.ApertureElevatorScreen;
 import com.fstop.client.gui.FStopConfigScreen;
 import com.fstop.client.render.AperturePedestalRenderer;
 import com.fstop.client.render.AperturePortalRenderer;
 import com.fstop.block.ApertureWireAnchorBlock;
 import com.fstop.client.render.entity.ApertureCubeRenderer;
+import com.fstop.client.render.entity.PropBuildingRenderer;
 import com.fstop.client.render.entity.ApertureMannequinRenderer;
 import com.fstop.config.FStopConfig;
 import com.fstop.item.CapturedPhotoItem;
@@ -150,12 +152,23 @@ public class FStopClient implements ClientModInitializer {
 
         BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.BLUE_PORTAL, RenderType.translucent());
         BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.ORANGE_PORTAL, RenderType.translucent());
+        FStopMod.CLIENT_ELEVATOR_OPENER = pos -> Minecraft.getInstance().setScreen(new ApertureElevatorScreen(pos));
         BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.APERTURE_PEDESTAL, RenderType.translucent());
+        BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.APERTURE_ELEVATOR_GLASS, RenderType.translucent());
+        BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.PROP_LINKED_PORTAL_DOOR, RenderType.translucent());
+        BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.APERTURE_ORANGE_FIELD, RenderType.translucent());
+        BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.APERTURE_RED_FIELD, RenderType.translucent());
+        BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.APERTURE_PURPLE_FIELD, RenderType.translucent());
         BlockRenderLayerMap.INSTANCE.putBlock(FStopMod.APERTURE_AUTO_DOOR, RenderType.cutout());
         BlockEntityRenderers.register(FStopMod.PORTAL_BLOCK_ENTITY, AperturePortalRenderer::new);
         BlockEntityRenderers.register(FStopMod.PEDESTAL_BLOCK_ENTITY, AperturePedestalRenderer::new);
         EntityRendererRegistry.register(FStopMod.APERTURE_CUBE_ENTITY, ApertureCubeRenderer::new);
         EntityRendererRegistry.register(FStopMod.APERTURE_MANNEQUIN_ENTITY, ApertureMannequinRenderer::new);
+        EntityRendererRegistry.register(FStopMod.PROP_BUILDING_ENTITY, PropBuildingRenderer::new);
+        EntityRendererRegistry.register(FStopMod.NPC_ANDROID_ENTITY, ctx -> new net.minecraft.client.renderer.entity.LivingEntityRenderer(ctx, new net.minecraft.client.model.HumanoidModel(ctx.bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER)), 0.45f) {
+            public net.minecraft.resources.ResourceLocation getTextureLocation(net.minecraft.world.entity.Entity e) { return new net.minecraft.resources.ResourceLocation("fstop", "textures/entity/npc_android.png"); }
+            protected boolean shouldShowName(net.minecraft.world.entity.LivingEntity e) { return false; }
+        });
 
         // Объёмные чёрные 3D-кабели (1 пиксель толщиной), привязанные точно к штырькам изоляторов
         WorldRenderEvents.AFTER_TRANSLUCENT.register(ctx -> {

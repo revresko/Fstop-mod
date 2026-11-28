@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "fstop:block/aperture_white_slab"
+    },
+    "type=top": {
+      "model": "fstop:block/aperture_white_slab_top"
+    },
+    "type=double": {
+      "model": "fstop:block/aperture_white_panel"
+    }
+  }
+}

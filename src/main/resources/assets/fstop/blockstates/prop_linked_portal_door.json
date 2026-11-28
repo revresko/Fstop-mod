@@ -1,0 +1,1 @@
+{"variants": {"facing=north": {"model": "fstop:block/prop_linked_portal_door", "y": 0}, "facing=east": {"model": "fstop:block/prop_linked_portal_door", "y": 90}, "facing=south": {"model": "fstop:block/prop_linked_portal_door", "y": 180}, "facing=west": {"model": "fstop:block/prop_linked_portal_door", "y": 270}}}

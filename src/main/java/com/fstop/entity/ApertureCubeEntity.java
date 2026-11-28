@@ -21,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 
 public class ApertureCubeEntity extends Entity {
     private static final EntityDataAccessor<Float> SCALE = SynchedEntityData.defineId(ApertureCubeEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> CUBE_KIND = SynchedEntityData.defineId(ApertureCubeEntity.class, EntityDataSerializers.INT);
 
     public ApertureCubeEntity(EntityType type, Level level) {
         super(type, level);
@@ -29,6 +30,21 @@ public class ApertureCubeEntity extends Entity {
 
     protected void defineSynchedData() {
         this.entityData.define(SCALE, 1.0f);
+        this.entityData.define(CUBE_KIND, 0);
+    }
+
+    public int getCubeKind() { return (Integer) this.entityData.get(CUBE_KIND); }
+    public void setCubeKind(int k) { this.entityData.set(CUBE_KIND, k); }
+
+    public void playerTouch(Player player) {
+        if (!this.level().isClientSide && !(this instanceof PropBuildingEntity)) {
+            net.minecraft.world.phys.Vec3 d = this.position().subtract(player.position());
+            double len = Math.hypot(d.x, d.z);
+            if (len > 0.01) {
+                this.setDeltaMovement((d.x / len) * 0.16, this.getDeltaMovement().y, (d.z / len) * 0.16);
+                this.hurtMarked = true;
+            }
+        }
     }
 
     public float getCubeScale() {
@@ -96,12 +112,14 @@ public class ApertureCubeEntity extends Entity {
     }
 
     protected void readAdditionalSaveData(CompoundTag tag) {
+        if (tag.contains("CubeKind")) setCubeKind(tag.getInt("CubeKind"));
         if (tag.contains("CubeScale")) {
             setCubeScale(tag.getFloat("CubeScale"));
         }
     }
 
     protected void addAdditionalSaveData(CompoundTag tag) {
+        tag.putInt("CubeKind", getCubeKind());
         tag.putFloat("CubeScale", getCubeScale());
     }
 }

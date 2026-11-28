@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "fstop:block/aperture_white_panel",
+    "top": "fstop:block/aperture_white_panel",
+    "side": "fstop:block/aperture_white_panel"
+  }
+}

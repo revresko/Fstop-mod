@@ -1,0 +1,1 @@
+{"variants": {"facing=north": {"model": "fstop:block/aperture_elevator_railing", "y": 0}, "facing=east": {"model": "fstop:block/aperture_elevator_railing", "y": 90}, "facing=south": {"model": "fstop:block/aperture_elevator_railing", "y": 180}, "facing=west": {"model": "fstop:block/aperture_elevator_railing", "y": 270}}}

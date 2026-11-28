@@ -1,5 +1,16 @@
 package com.fstop.item;
 
+import net.minecraft.world.level.block.Block;
+
+import com.fstop.block.ApertureButtonBlock;
+import com.fstop.block.ApertureDoorBlock;
+import com.fstop.block.ApertureElevatorPanelBlock;
+import com.fstop.block.ApertureFloorButtonBlock;
+import com.fstop.block.ApertureGateBlock;
+import com.fstop.block.ApertureLeverBlock;
+import com.fstop.block.AperturePuzzleBlock;
+import com.fstop.block.LinkedPortalDoorBlock;
+
 import com.fstop.FStopMod;
 import com.fstop.block.AperturePortalBlock;
 import com.fstop.block.ApertureWallBlock;
@@ -77,6 +88,15 @@ public class FStopCameraItem extends Item {
         return player.getAbilities().instabuild || !FStopConfig.INSTANCE.requireFilmInSurvival;
     }
 
+        private static boolean isTransparentGlass(BlockState s) {
+        Block b = s.getBlock();
+        String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).getPath();
+        return b instanceof net.minecraft.world.level.block.AbstractGlassBlock
+            || b instanceof net.minecraft.world.level.block.IronBarsBlock
+            || b == com.fstop.FStopMod.APERTURE_ELEVATOR_GLASS
+            || id.contains("glass") || id.contains("pane");
+    }
+
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         double range = getMaxRange(stack);
@@ -85,7 +105,19 @@ public class FStopCameraItem extends Item {
         Vec3 look = player.getViewVector(1.0f);
         Vec3 end = eye.add(look.scale(range));
 
-        BlockHitResult bHit = level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+        Vec3 rayStart = eye;
+        BlockHitResult bHit = level.clip(new ClipContext(rayStart, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        int safety = 0;
+        while (bHit.getType() == HitResult.Type.BLOCK && isTransparentGlass(level.getBlockState(bHit.getBlockPos())) && safety != 32) {
+            safety = safety + 1;
+            rayStart = bHit.getLocation().add(look.scale(0.12));
+            if (rayStart.distanceToSqr(eye) >= range * range) {
+                bHit = BlockHitResult.miss(end, net.minecraft.core.Direction.UP, BlockPos.containing(end));
+                break;
+            }
+            bHit = level.clip(new ClipContext(rayStart, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        }
+
         double blockDist = bHit.getType() != HitResult.Type.MISS ? bHit.getLocation().distanceToSqr(eye) : range * range;
 
         AABB box = player.getBoundingBox().expandTowards(look.scale(range)).inflate(1.0);
@@ -165,8 +197,34 @@ public class FStopCameraItem extends Item {
 
     private boolean canCaptureSingleBlock(Level level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
+        // Изменитель (4) и Отражатель (5) при фотографировании!
+        if (state.getBlock() instanceof AperturePuzzleBlock pz && (pz.getPuzzleKind() == 4 || pz.getPuzzleKind() == 5)) {
+            Player player = level.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 48.0, false);
+            if (!level.isClientSide && player != null) {
+                BlockPos oldPlayerPos = player.blockPosition();
+                double tx = pos.getX() + 0.5;
+                double ty = pos.getY();
+                double tz = pos.getZ() + 0.5;
+                if (pz.getPuzzleKind() == 4) {
+                    // Изменитель: меняемся местами с блоком
+                    level.removeBlock(pos, false);
+                    if (level.getBlockState(oldPlayerPos).canBeReplaced()) {
+                        level.setBlockAndUpdate(oldPlayerPos, state);
+                    }
+                    player.teleportTo((ServerLevel) level, tx, ty, tz, java.util.Collections.emptySet(), player.getYRot(), player.getXRot());
+                    level.playSound(null, pos, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.9f, 1.2f);
+                    player.displayClientMessage(Component.literal("§a[Изменитель F-Stop] Обмен позициями выполнен!"), true);
+                } else {
+                    // Отражатель: перемещаемся прямо к объекту
+                    player.teleportTo((ServerLevel) level, tx, ty + 0.9, tz, java.util.Collections.emptySet(), player.getYRot(), player.getXRot());
+                    level.playSound(null, pos, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.9f, 1.5f);
+                    player.displayClientMessage(Component.literal("§d[Отражатель F-Stop] Перемещение к цели!"), true);
+                }
+            }
+            return true;
+        }
         if (state.isAir()) return false;
-        if (state.getBlock() instanceof ApertureWallBlock) return false;
+        if (isTransparentGlass(state) || state.getBlock() instanceof ApertureWallBlock) return false;
         if (state.getBlock() instanceof AperturePortalBlock) return false;
         if (state.getDestroySpeed(level, pos) == -1.0f) return false;
         if (state.hasBlockEntity()) return false;
@@ -175,7 +233,7 @@ public class FStopCameraItem extends Item {
 
     private boolean captureBlock(ItemStack camera, Player player, BlockPos pos, Level level) {
         BlockState state = level.getBlockState(pos);
-        if (state.getBlock() instanceof ApertureWallBlock) {
+        if (isTransparentGlass(state) || state.getBlock() instanceof ApertureWallBlock) {
             if (!level.isClientSide) {
                 player.displayClientMessage(Component.literal("§c[F-Stop] Защищённая конструкция Aperture Science!"), true);
                 level.playSound(null, pos, SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.7f, 1.1f);

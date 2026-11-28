@@ -1,19 +1,25 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "IRI",
-    "CGB",
+    "III",
+    "GCR",
     "III"
   ],
   "key": {
-    "I": {"item": "minecraft:iron_ingot"},
-    "R": {"item": "minecraft:redstone"},
-    "C": {"item": "minecraft:copper_ingot"},
-    "G": {"item": "minecraft:glass_pane"},
-    "B": {"item": "minecraft:stone_button"}
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "G": {
+      "item": "minecraft:tinted_glass"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
   },
   "result": {
-    "item": "fstop:fstop_camera",
-    "count": 1
+    "item": "fstop:fstop_camera"
   }
 }
